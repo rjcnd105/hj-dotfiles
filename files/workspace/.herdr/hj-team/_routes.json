@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewed": "2026-11-26",
+  "reviewed": "2026-11-27",
   "routes": {
     "plan": {
       "command": [
@@ -14,7 +14,7 @@
     },
     "implement": {
       "command": [
-        "pi",
+        "pi-bolt",
         "--provider",
         "openai",
         "--model",
@@ -26,7 +26,7 @@
     },
     "implement-complex": {
       "command": [
-        "pi",
+        "pi-bolt",
         "--provider",
         "openai",
         "--model",
@@ -54,13 +54,13 @@
     },
     "deep-review": {
       "command": [
-        "pi",
+        "pi-bolt",
         "--provider",
         "openai",
         "--model",
         "gpt-6.2-astra",
         "--thinking",
-        "xhigh",
+        "high",
         "--exclude-tools",
         "edit,write"
       ],
@@ -103,6 +103,46 @@
         "high"
       ],
       "why": "Aseprite 등 픽셀 아트 제작 및 프로젝트 아트 디렉션 준수"
+    },
+    "report": {
+      "command": [
+        "claude",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium"
+      ],
+      "why": "여러 role의 결과와 스크린샷·영상 증거를 모아 읽기 쉬운 작업 보고서를 Claude 아티팩트로 게시(Artifact 도구가 Claude Code에만 있어 claude 하네스 고정, 판단보다 정리 작업이라 medium)"
+    },
+    "crawl": {
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai",
+        "--model",
+        "gpt-6.2-sol",
+        "--thinking",
+        "low"
+      ],
+      "why": "검색어·소스가 정해진 수집을 CLI/API로 빠르게 반복 실행(판단보다 속도·처리량 우선, 주간 쿼터 여유가 가장 큼)"
+    },
+    "curate": {
+      "command": [
+        "claude",
+        "--model",
+        "claude-haiku-5-5",
+        "--effort",
+        "low"
+      ],
+      "why": "수집 원본에서 중복·광고·무관 항목만 걸러내는 저비용 고속 선별(요약·해석 금지 작업이라 최소 지능으로 충분)"
+    },
+    "synthesize": {
+      "command": [
+        "agy",
+        "--model",
+        "gemini-4-neon-xhigh"
+      ],
+      "why": "여러 배치의 선별 자료를 1M 컨텍스트로 누적해 교차 검증·추론하고 사용자에게 의미 있는 결론으로 종합(선별자 배치마다 1회 호출되는 고지능 단일 role)"
     }
   }
 }

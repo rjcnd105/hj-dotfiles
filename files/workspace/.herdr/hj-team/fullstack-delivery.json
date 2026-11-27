@@ -12,12 +12,13 @@
         "frontend",
         "web-qa",
         "reviewer",
-        "advisor"
+        "advisor",
+        "perf-reviewer"
       ],
       "checkpoints": [
         "Verify the API contract and run the focused backend tests."
       ],
-      "instructions": "Implement the backend part of the task. Share the API contract, fixtures, and any migration constraints with frontend and web-qa."
+      "instructions": "Implement each assigned backend slice against the agreed API contract and run focused tests before marking it ready."
     },
     {
       "id": "frontend",
@@ -27,12 +28,13 @@
         "backend",
         "web-qa",
         "reviewer",
-        "advisor"
+        "advisor",
+        "perf-reviewer"
       ],
       "checkpoints": [
         "Run the frontend typecheck and test loading, error, and success behavior."
       ],
-      "instructions": "Implement the UI against the agreed contract. Send web-qa the routes, prerequisites, and expected responses."
+      "instructions": "Implement each assigned UI slice against the agreed contract and verify loading, error, and success states before marking it ready."
     },
     {
       "id": "web-qa",
@@ -52,11 +54,12 @@
       "checkpoints": [
         "Verify a complete browser-to-API journey and its principal failure case."
       ],
-      "instructions": "Use hc-team servers --run to find the app. Test the integrated flow, then report reproducible behavior and evidence.",
+      "instructions": "Verify each ready slice against its preview URL and accept criterion in the browser, covering the integrated flow and principal failure case.",
       "tools": [
         "ego-browser (`ego-browser skill` 후 `ego-browser nodejs`)",
         "hc-team servers --run <runId>"
-      ]
+      ],
+      "verify": true
     },
     {
       "id": "reviewer",
@@ -72,7 +75,8 @@
       "checkpoints": [
         "Check compatibility and data integrity across the API boundary."
       ],
-      "instructions": "Review the integrated change without editing files. Report material findings with source references and reproduction steps."
+      "instructions": "Review each ready slice diff without editing files. Report material compatibility or data-integrity findings with source references.",
+      "verify": true
     },
     {
       "id": "advisor",
@@ -90,6 +94,22 @@
         "불필요한 복잡도와 범위 밖 항목을 선제적으로 걸러냈다"
       ],
       "instructions": "복잡한 풀스택 작업의 전체 계획, API 계약, 상태 경계, 마이그레이션 위험을 읽기 전용으로 검토하고 방향을 조언한다. 구현 전 핵심 결정과 단계별 계획을 backend, frontend, parent에 hc-team send --kind handoff 또는 result로 공유한다. 파일은 수정하지 않는다."
+    },
+    {
+      "id": "perf-reviewer",
+      "title": "성능·번들 리뷰어 (읽기 전용)",
+      "route": "deep-review",
+      "default": false,
+      "readOnly": true,
+      "verify": true,
+      "talksTo": [
+        "backend",
+        "frontend"
+      ],
+      "checkpoints": [
+        "렌더링·레이아웃 스래시, 번들 증감, 응답 지연 원인을 측정 근거 또는 file:line으로 제시한다"
+      ],
+      "instructions": "ready된 슬라이스의 preview URL과 diff를 읽기 전용으로 점검해 렌더링 병목, 불필요한 리렌더·번들 증가, 응답 지연 회귀를 판정한다. 파일은 수정하지 않는다."
     }
   ]
 }

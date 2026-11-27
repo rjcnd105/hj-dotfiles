@@ -19,3 +19,20 @@
 ## 4. 기존 프로젝트 메모리 · 시행착오 재사용
 - 하네스에 `hindsight` MCP(`hindsight_list_pages`, `hindsight_search_pages`)나 프로젝트 `docs/agent-presets/<preset>/` 오버레이가 있으면 명령을 추측하기 전에 먼저 조회한다.
 - 새로 알아낸 작동 명령·주의점은 최종 `hc-team send --kind result` 요약에 1줄로 남겨 다음 런이 같은 시행착오를 반복하지 않게 한다.
+
+## 5. 리서치 수집 (`last30`, keyless HTTP API)  확인: 2026-11-27
+- **원칙**: 수집 출력은 화면이 아니라 파일로 받는다(`last30 … -o <file>`, `curl -o <file>`, `> <file>`). 화면에는 건수와 소스 상태만 찍는다. 여러 요청은 `&`와 `wait`로 병렬 실행한다(GNU `parallel` 없음).
+- **`last30`**: `last30 search "<q>" --days <N> --no-browser --format json --per-source 50 --max-per-source 50 --max-items 300 -o <file>`은 HN·GitHub·Bluesky·YouTube를 HTTP로 긁고 `.sources[]`에 소스별 `status`·`note`를 남긴다(기본 상한은 소스당 6건이라 반드시 올린다). `last30 show <id>... --comments`는 HN 댓글만 HTTP다.
+- **브라우저가 필요한 것**: Reddit(`--no-browser`와 직접 `curl` 모두 403), X, Threads, YouTube 자막(`last30 show --transcript`, `last30 transcripts`). 공용 브라우저 충돌 때문에 한 번에 한 세션만 쓴다.
+- **공통 호출**: `curl -sL --compressed --max-time 20 -A "research-cli/1.0" -o <file> "<url>"`
+- **검증된 keyless 엔드포인트** (2026-11-27 advisor 리뷰에서 200 응답 실측. HN·arXiv·Bluesky·Stack Overflow는 한 번 더 재확인):
+  - HN: `https://hn.algolia.com/api/v1/search_by_date?query=<q>&tags=(story,comment)&numericFilters=created_at_i%3E<epoch>&hitsPerPage=100` (`>`는 `%3E`로 인코딩)
+  - arXiv: `https://export.arxiv.org/api/query?search_query=<q>&sortBy=submittedDate&sortOrder=descending&max_results=50` (Atom, `xmllint --xpath`)
+  - Bluesky: `https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=<q>&sort=latest&limit=100`
+  - Stack Overflow: `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=creation&q=<q>&site=stackoverflow&pagesize=50`
+  - dev.to: `https://dev.to/api/articles?tag=<tag>&per_page=50&top=30` (태그 단위)
+  - npm: `https://registry.npmjs.org/-/v1/search?text=<q>&size=50` / crates.io: `https://crates.io/api/v1/crates?q=<q>&sort=recent-updates&per_page=50` (`User-Agent` 필요)
+  - Google News RSS: `https://news.google.com/rss/search?q=<q>%20when:30d&hl=en-US&gl=US&ceid=US:en` (건수가 적다)
+  - GitHub: `gh search issues|prs|repos "<q>" --json url,title,createdAt,body`, `gh api`
+- **정규화**: 모든 소스를 `{item_id, source, url, published_at, title, text}` 한 줄 JSON으로 맞춘다. HN 예: `jq -c '.hits[]|{item_id:("hn-"+.objectID),source:"hn",url:(.url//("https://news.ycombinator.com/item?id="+.objectID)),published_at:.created_at,title:(.title//.story_title//""),text:(.story_text//.comment_text//"")}'`
+- **이 머신에 없는 것**: `yt-dlp`, `htmlq`, `pup`, `duckdb`, `mlr`, `parallel`, `wget`, `trafilatura`. Python은 표준 라이브러리만 있다.

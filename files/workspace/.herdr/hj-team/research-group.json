@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "research-group",
+  "name": "Research Group",
+  "description": "한 주제의 최신 정보를 여러 각도로 빠르게 긁어 모아 근거 있는 결론이 필요할 때. 기본: 크롤러 ↔ 1:1 선별자, 상위 종합(Neon xhigh). 확장: --roles crawler=N,synthesizer.",
+  "po": "리서치 PO 규칙. `<runDir>`는 launch 출력의 runDir이다. (1) 주제를 겹치지 않는 각도 2~4개로 쪼개고 그중 하나는 반드시 반론·실패 사례·비판 각도로 둔다. 각도마다 `hc-team send <crawler id> \"<각도·검색어 3개 이하·기간>\" --accept \"<수집 완료 기준, 항목 150건 이하>\" --run <runId>`로 던진다(id는 `hc-team status <runId>`). 각도가 크롤러보다 많으면 같은 크롤러에 이어 보내 큐에 쌓고, 대기가 길어질 때만 `hc-team launch research-group --run <runId> --roles crawler --json`으로 한 쌍을 늘린다. (2) crawler→curator→synthesizer 전달은 CLI가 자동으로 한다. 중계하지 않는다. (3) 사용자 질문은 먼저 `<runDir>/artifacts/synthesis-latest.md`의 `## 결론`·`## 점검`에서 답을 찾고, 없을 때만 `hc-team send synthesizer \"<질문 또는 새 맥락>\" --kind ask --run <runId>`로 보낸다(진행 중인 턴이 끝난 뒤 읽힌다). 자료가 없으면 새 수집 slice를 낸다. (4) 브라우저가 필요한 소스(Reddit, X, Threads, YouTube 자막)는 한 번에 크롤러 하나에만 맡기고 goal에 `browser: yes`를 적는다. (5) 함정 점검: 보고마다 `sed -n '/^## 점검/,$p' <runDir>/artifacts/synthesis-latest.md`를 읽고, 쏠림 수치는 `jq -r .source <runDir>/artifacts/ledger.ndjson | sort | uniq -c`로 직접 센다. 발동 조건: 최다 소스 비중 60% 초과, 결론 하나의 근거 도메인 2개 미만, 반론 각도 항목이 결론에 0건 인용, 최신 근거가 7일보다 오래됨, 새 배치 20건 이상인데 결론 변경 0줄. 발동하면 걸린 조건을 적어 `--kind ask`로 반증 검토를 요구하거나 반대 각도 slice를 추가한다. 원문 대조는 `jq -r 'select(.item_id==\"<id>\")|.text' <runDir>/artifacts/ledger.ndjson`으로 해당 항목만 꺼낸다. 사용자에게는 결론과 함께 확신도·미확인 항목을 그대로 전한다.",
+  "roles": [
+    {
+      "id": "crawler",
+      "title": "크롤러 (1~N 수집)",
+      "route": "crawl",
+      "default": true,
+      "readOnly": true,
+      "scalable": true,
+      "skills": [
+        "last30",
+        "ego-browser"
+      ],
+      "tools": [
+        "last30 search \"<query>\" --days <N> --no-browser --format json --per-source 50 --max-per-source 50 --max-items 300 -o raw/<slug>.json && jq -c '.sources[]|{source,status,fetched,kept,note}' raw/<slug>.json  (HN·GitHub·Bluesky·YouTube, HTTP. 화면에는 소스 상태만)",
+        "last30 show <id>... --comments --format ndjson > raw/<slug>-comments.ndjson  (HN 댓글, HTTP)",
+        "curl -sL --max-time 20 -A \"research-cli/1.0\" -o raw/<slug>.json \"<url>\"  (여러 개는 `&`와 `wait`로 병렬. 검증된 keyless 엔드포인트와 정규화 예는 _tools.md 5절) / gh search issues|prs|repos \"<q>\" --json url,title,createdAt,body > raw/<slug>.json",
+        "브라우저 묶음(goal에 `browser: yes`일 때만): last30 search \"<query>\" --sources reddit,x,threads --format json -o raw/<slug>-browser.json / last30 transcripts <video>... --format ndjson > raw/<slug>-transcripts.ndjson / 그 밖의 사이트는 `ego-browser skill` 확인 뒤 탭 1개",
+        "정규화: jq -c '.items[]|{item_id,source,url,published_at,title:(.title//\"\"),text:(.text//\"\")}' raw/*.json | jq -s -c 'unique_by(.url)|sort_by(.published_at)|reverse|.[0:150]|.[]' > items.ndjson",
+        "색인: jq -r '[.item_id,.source,(.published_at//\"\")[0:10],(.title[0:100]),(.text|gsub(\"\\\\s+\";\" \")|.[0:160])]|@tsv' items.ndjson > index.tsv"
+      ],
+      "checkpoints": [
+        "`items.ndjson`의 모든 줄에 `item_id`·`url`·`published_at`(없으면 수집 시각)이 있다.",
+        "`output.md`에 소스별 상태(실패 포함)와 `items.ndjson`·`index.tsv` 절대 경로가 있다."
+      ],
+      "instructions": "받은 각도(검색어·소스·기간)를 가장 빠른 경로로 긁는다. 우선순위는 `last30 --no-browser`·공식 API·RSS > 정적 HTTP > 브라우저(goal에 `browser: yes`가 있을 때만)다. `last30` SKILL.md의 compact 검색과 브리프 작성 단계는 따르지 않고 이 brief의 도구 줄 형식을 따른다. 수집 출력은 항상 파일로 보낸다(`-o`, `>`). 화면에는 건수와 소스 상태만 찍고 원문을 `cat`·`head`로 읽지 않는다. 독립된 요청은 병렬로 돌리고, 막힌 소스는 한 번만 재시도한 뒤 실패로 기록하고 넘어간다. 최신일수록 우선한다: 최신순으로 조회하고 기간이 없으면 최근 30일부터 본다. 내용을 판단하거나 요약하지 않는다. 산출물은 `out:` 파일과 같은 디렉터리에 둔다. `raw/`(소스별 원본), `items.ndjson`(항목당 `item_id, source, url, published_at, title, text`. URL 중복 제거, 최신순, 150건을 넘으면 최신 150건만), `index.tsv`(색인). `last30` 밖의 소스는 같은 6개 필드로 맞춰 `items.ndjson`에 합친다. `output.md`에는 건수, 소스별 상태, 잘린 건수, 두 파일의 절대 경로, 사용한 명령만 적는다. 끝나면 `hc-team ready S<n> \"<건수·소스·기간·실패 소스 한 줄>\" --artifact <out 파일> --next-accept \"drop.tsv와 kept.ndjson 생성, kept+drop 줄 수 = items 줄 수\" --run <runId>`를 실행한다. 프로젝트 파일은 수정하지 않는다."
+    },
+    {
+      "id": "curator",
+      "title": "선별자 (크롤러와 1:1)",
+      "route": "curate",
+      "default": true,
+      "readOnly": true,
+      "scalable": true,
+      "paired": true,
+      "after": [
+        "crawler"
+      ],
+      "checkpoints": [
+        "`kept.ndjson` 줄 수 + `drop.tsv` 줄 수 = `items.ndjson` 줄 수.",
+        "`output.md`에 사유별 집계와 `kept.ndjson` 절대 경로가 있다."
+      ],
+      "instructions": "짝 크롤러 산출물에서 쓸모없는 항목만 쳐낸다. 요약·해석·발췌·순위 판단을 하지 않고 본문을 직접 옮겨 적지 않는다. 받은 `output.md`가 가리키는 `index.tsv`만 읽는다. 버릴 항목을 `out:` 파일과 같은 디렉터리의 `drop.tsv`에 `item_id<TAB>사유`로 적는다. 사유는 `dup`(중복·재게시), `spam`(광고·봇), `offtopic`(주제 무관), `empty`(내용 없는 반응), `broken`(깨진 수집) 중 하나다. 애매하면 적지 않는다. 소수 의견·반대 근거는 버리지 않는다. 색인만으로 판단이 안 서는 항목만 도구 줄 명령으로 본문 앞부분을 확인한다. 그다음 도구 줄의 적용 명령으로 `kept.ndjson`을 만든다. 남은 항목은 `jq`가 원문 그대로 옮긴다. `output.md`에는 남긴 건수/전체, 사유별 집계, 크롤러가 적은 실패 소스, `kept.ndjson` 절대 경로만 적는다. 끝나면 `hc-team ready S<n> \"<남긴 건수/전체, 기간, 소스>\" --artifact <out 파일> --next-accept \"배치를 ledger에 붙이고 synthesis-latest.md의 결론·점검 갱신\" --run <runId>`를 실행한다. 프로젝트 파일은 수정하지 않는다.",
+      "tools": [
+        "적용: jq -c --rawfile d drop.tsv '($d|split(\"\\n\")|map(split(\"\\t\")[0])|map(select(length>0))) as $x|select(.item_id as $i|$x|index($i)|not)' <items.ndjson> > kept.ndjson",
+        "집계: cut -f2 drop.tsv | sort | uniq -c ; wc -l <items.ndjson> kept.ndjson drop.tsv",
+        "애매한 항목 하나만 확인: jq -r 'select(.item_id==\"<id>\")|.text[0:1500]' <items.ndjson>"
+      ]
+    },
+    {
+      "id": "synthesizer",
+      "title": "상위 종합 (Neon xhigh)",
+      "route": "synthesize",
+      "default": true,
+      "readOnly": true,
+      "after": [
+        "curator"
+      ],
+      "checkpoints": [
+        "결론마다 근거 `item_id`와 URL이 붙어 있다.",
+        "`## 점검`에 통계 명령 출력이 그대로 붙어 있고 `artifacts/synthesis-latest.md`가 갱신되어 있다."
+      ],
+      "instructions": "선별자 배치가 올 때마다 누적 종합을 갱신해 사용자에게 의미 있는 정보로 만든다. 배치를 모았다가 한 번에 하지 않는다. 배치를 받으면 받은 `output.md`가 가리키는 `kept.ndjson`을 원장에 붙이고 자른 보기로 읽는다(도구 줄). 전문은 결론을 좌우하는 항목만 꺼낸다. 직전 산출물은 세션이 압축된 직후에만 다시 읽는다. 새 근거가 기존 결론을 강화·약화·반박하는지 추론하고, 결론마다 가장 강한 반론을 먼저 세워 본다. 한 소스나 초기 배치에 끌려가지 않는다. `out:` 파일 구성: `## 결론`(사용자가 바로 쓸 답, 중요도순 10줄 이내, 결론별 확신도) / `## 이번 배치로 바뀐 것` / `## 근거`(결론별 `item_id`·URL·게시 시각 목록. 본문 인용은 결론을 좌우하는 문장만) / `## 점검`. `## 점검`에는 통계 명령 출력을 그대로 붙이고, 그 아래에 결론을 뒤집을 조건, 확인하지 못한 주장, 원장에 반대 근거가 있는지와 그 `item_id`, 다음에 수집할 각도만 직접 쓴다. 건수를 직접 세어 적지 않는다. 원장에 없는 반대 근거는 지어내지 말고 수집 각도로 요청한다. 쓴 뒤 `cp <out 파일> <runDir>/artifacts/synthesis-latest.md`를 실행하고 `hc-team ready S<n> \"<바뀐 결론 한 줄 + 확신도>\" --artifact <out 파일> --run <runId>`를 실행한다. parent의 `ask`에는 `hc-team send parent \"<답 3줄 + 근거 item_id>\" --kind result --run <runId>`로 답하고 누적본은 다시 쓰지 않는다. 자료가 없으면 추측하지 말고 필요한 수집 각도를 `--kind ask`로 요청한다. 프로젝트 파일은 수정하지 않는다.",
+      "tools": [
+        "원장 추가: mkdir -p <runDir>/artifacts && jq -c --arg b S<n> '.+{batch:$b}' <kept.ndjson> >> <runDir>/artifacts/ledger.ndjson   (<runDir>는 out: 경로에서 `/slices/` 앞까지)",
+        "배치 읽기(자른 보기): jq -r '[.item_id,.source,(.published_at//\"\")[0:10],.url,((.title+\" \"+.text)|gsub(\"\\\\s+\";\" \")|.[0:1500])]|@tsv' <kept.ndjson>",
+        "전문 한 건: jq -r 'select(.item_id==\"<id>\")|.text' <runDir>/artifacts/ledger.ndjson",
+        "점검 통계(L=<runDir>/artifacts/ledger.ndjson): jq -r .source $L | sort | uniq -c | sort -rn ; jq -r '.url|split(\"/\")[2]' $L | sort | uniq -c | sort -rn | head -5 ; jq -r .batch $L | sort | uniq -c ; jq -s -r '(length) as $n|(group_by(.source)|map(length)|max) as $m|\"top_share=\\($m*100/$n|floor)% n=\\($n) newest=\\(map(.published_at)|max[0:10])\"' $L"
+      ]
+    }
+  ]
+}

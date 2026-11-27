@@ -2,93 +2,169 @@
   "schemaVersion": 1,
   "id": "godot-game-loop",
   "name": "Godot 게임 개발 루프 (구현 · 플레이 QA · 픽셀 아트)",
-  "description": "Godot/GDScript 2D·픽셀 게임 태스크를 구현·플레이 검증·아트 제작으로 끊김 없이 돌릴 때. 기본: 게임플레이 개발(implement-complex), 플레이 QA(browser-qa), 픽셀 아티스트(pixel-art). 선택: 계획·리뷰(plan), 시스템 적대적 리뷰(deep-review).",
+  "description": "Godot 게임플레이를 병렬로 구현하고 플레이 QA와 코드 리뷰를 받을 때. 기본: 개발, QA, 코드 리뷰, 픽셀 아트, 픽셀 품질 매니저.",
+  "po": "권장 실행: --roles gameplay-dev=3,game-qa=2,code-reviewer,pixel-artist,pixel-quality-manager. 아티스트의 ready는 품질 매니저에게만 간다. 매니저가 통과 판정과 증거 묶음으로 ready를 보낸 경우에만 한 개발자가 연결한다. 수정·증거 부족은 아티스트에게 돌려보내고 개발에 넘기지 않는다. 개발자에게 겹치지 않는 경로와 수락 조건을 hc-team send --accept로 하나씩 배정한다. ready가 오면 개발자 번호와 무관하게 QA 둘과 코드·품질 리뷰어가 같은 slice를 자동 검증한다. QA 첫째는 단일 게임 창과 입력, 둘째는 상태·회귀와 기존 증거를 담당한다. 창이 필요한 일은 첫째에게만 맡긴다. 판정·결과가 오면 빈 개발자에게 다음 승인 작업을 배정한다. 차단된 일은 선행 산출물·후속 담당을 표시하고, 빈 대기열을 채우려고 일을 만들지 않는다. ready·결과·차단 이벤트마다 어느 역할 앞에 독립 작업이 밀렸는지 본다. 기존 작업자를 먼저 재사용하고, 부족한 역할만 PO가 추가 승인 없이 보강한다. 개발은 scalable 인스턴스를, 아트는 서로 다른 원본의 같은 모델 작업자를 쓴다. QA·품질 리뷰 보강은 같은 모델·추론 강도의 조사 작업자에게 서로 다른 slice나 증거를 나누고 기존 담당자가 최종 verdict를 낸다. 검증자 전원에게 같은 일을 복제하지 않는다. 단일 창·같은 파일·원화 인도·사람의 결정 대기는 병렬화 대상이 아니다. 대기가 풀리면 추가 배정을 멈춘다.",
   "roles": [
     {
       "id": "gameplay-dev",
       "title": "게임플레이 개발 (GDScript · 테스트)",
-      "route": "implement-complex",
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai-codex",
+        "--model",
+        "gpt-6.2-sol",
+        "--thinking",
+        "xhigh"
+      ],
       "default": true,
+      "scalable": true,
+      "tools": [
+        "godot-ai MCP (씬·노드·스크립트·테스트 실행)"
+      ],
+      "after": [
+        "pixel-quality-manager"
+      ],
       "talksTo": [
         "game-qa",
+        "code-reviewer",
         "pixel-artist",
-        "plan-reviewer"
+        "pixel-quality-manager"
       ],
       "checkpoints": [
         "프로젝트의 린트와 영향받는 단위·통합 테스트가 모두 통과한다",
         "공유 상태나 세이브 구조를 바꿨다면 전체 회귀 테스트를 통과한다"
       ],
-      "instructions": "전달된 태스크와 프로젝트 문서·오버레이에 적힌 계획을 구현하고 검증 로그를 남긴다. 게임 실행 창은 직접 띄우지 않고 화면 확인이 필요하면 시나리오와 기대 화면을 game-qa에 보낸다. 픽셀 아트는 직접 고치지 않고 pixel-artist에 스프라이트·크기·프레임을 요청해 결과만 연결한다.",
-      "tools": [
-        "godot-ai MCP (씬·노드·스크립트·테스트 실행)"
-      ]
+      "instructions": "전달된 태스크와 프로젝트 문서·오버레이에 적힌 계획을 구현하고 검증 로그를 남긴다. 게임 실행 창은 직접 띄우지 않고 화면 확인이 필요하면 시나리오와 기대 화면을 game-qa에 보낸다. 픽셀 아트는 직접 고치지 않고 pixel-artist에 스프라이트·크기·프레임을 요청한다. pixel-quality-manager가 통과시킨 동일 개정본만 연결한다. 아티스트의 직접 전달은 수락하지 않는다."
     },
     {
       "id": "game-qa",
       "title": "플레이 QA (실행 검증 · 화면 증거)",
-      "route": "browser-qa",
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai-codex",
+        "--model",
+        "gpt-6.2-sol",
+        "--thinking",
+        "high"
+      ],
       "default": true,
       "readOnly": true,
+      "verify": true,
+      "scalable": true,
+      "tools": [
+        "godot-ai MCP / 프로젝트 오버레이에 정의된 단일 QA 실행 스크립트"
+      ],
+      "after": [
+        "gameplay-dev"
+      ],
       "talksTo": [
         "gameplay-dev",
-        "pixel-artist"
+        "pixel-artist",
+        "code-reviewer"
       ],
       "checkpoints": [
         "프로젝트의 QA 실행 경로로 대상 기능의 실제 입력 흐름을 끝까지 검증했다",
         "캡처한 화면 경로, 확인한 상태, 관련 로그를 결과에 남긴다"
       ],
-      "instructions": "프로젝트 오버레이나 저장소 문서에 안내된 단일 게임 QA 실행 환경을 사용한다. 테스트마다 불필요하게 새 게임 창을 중복 실행하지 않는다. 실제 입력을 넣고 화면 캡처로 배치·겹침·모션·아트 크기를 검증한 뒤, 결과는 hc-team send --kind result로 로직 문제는 gameplay-dev에, 아트 문제는 pixel-artist에 보낸다.",
-      "tools": [
-        "godot-ai MCP / 프로젝트 오버레이에 정의된 단일 QA 실행 스크립트"
-      ]
+      "instructions": "모든 개발자의 ready slice를 검증한다. 첫 인스턴스는 단일 창의 실제 조작·화면, 둘째는 상태 전이·회귀와 증거를 맡는다. 문서·차단 진단은 게임 창 없이 대상 경로와 증거만 본다. 각자 수락 기준에 대해 --slice와 --verdict pass|fail로 작성자에게 회신한다."
+    },
+    {
+      "id": "code-reviewer",
+      "title": "코드·플레이 품질 리뷰",
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai-codex",
+        "--model",
+        "gpt-6.2-sol",
+        "--thinking",
+        "xhigh",
+        "--exclude-tools",
+        "edit,write"
+      ],
+      "default": true,
+      "readOnly": true,
+      "verify": true,
+      "scalable": true,
+      "after": [
+        "gameplay-dev"
+      ],
+      "talksTo": [
+        "gameplay-dev",
+        "game-qa",
+        "pixel-artist"
+      ],
+      "checkpoints": [
+        "slice의 동작·코드가 수락 조건을 만족하고 저장·씬·입력 회귀가 없는지 근거로 판정한다",
+        "플레이 품질 지적은 관찰된 입력·피드백·가독성 문제와 증거를 명시한다"
+      ],
+      "instructions": "모든 개발 인스턴스가 공유하는 품질 리뷰어다. 해당 diff·게임 상태·QA 증거로 의도한 플레이 경험, 조작성·가독성 및 코드의 결함·회귀를 검토한다. QA와 같은 창을 다시 구동하지 않는다. 차단 사유는 재현 조건과 파일:행 또는 캡처를, 통과 시 확인 근거를 붙여 작성자에게 slice verdict를 보낸다."
     },
     {
       "id": "pixel-artist",
       "title": "픽셀 아티스트 (Aseprite)",
-      "route": "pixel-art",
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai-codex",
+        "--model",
+        "gpt-6.2-astra",
+        "--thinking",
+        "high"
+      ],
       "default": true,
+      "scalable": true,
+      "tools": [
+        "Aseprite CLI 및 프로젝트 아트 가이드"
+      ],
       "talksTo": [
-        "gameplay-dev",
-        "game-qa"
+        "pixel-quality-manager",
+        "gameplay-dev"
       ],
       "checkpoints": [
         "프로젝트 아트 가이드와 해상도·팔레트 규격에 맞게 제작했다",
         "결과물을 게임 내 실제 크기로 확인하고 파일 경로·export 설정을 남겼다"
       ],
-      "instructions": "프로젝트의 아트 가이드(오버레이 또는 저장소 문서)에 따라 Aseprite나 지정된 아트 도구로 에셋을 제작·수정한다. 완성한 파일 경로와 export 설정을 gameplay-dev에 hc-team send --kind handoff로 보낸다.",
-      "tools": [
-        "Aseprite CLI 및 프로젝트 아트 가이드"
-      ]
+      "instructions": "프로젝트가 허용한 아트 도구·제작 권한을 따른다. 새 개정본의 편집 원본, 파생 경로, 태그·피벗, 실제 크기 미리보기와 비교 기준, 현재 승인 상태를 작은 아티팩트로 묶어 hc-team ready --artifact --next-accept로 pixel-quality-manager에게 넘긴다. 개발자에게 직접 납품하지 않는다. 수정·증거 부족이면 같은 대상만 보완해 다시 제출한다."
     },
     {
-      "id": "plan-reviewer",
-      "title": "계획·통합 리뷰어",
-      "route": "plan",
-      "default": false,
-      "readOnly": true,
-      "talksTo": [
-        "gameplay-dev",
-        "game-qa"
+      "id": "pixel-quality-manager",
+      "title": "픽셀 품질 매니저 (개발 인계 전 검수)",
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai-codex",
+        "--model",
+        "gpt-6.2-astra",
+        "--thinking",
+        "high",
+        "--exclude-tools",
+        "edit,write"
       ],
-      "checkpoints": [
-        "구현 범위·의사결정·미결 질문이 명확히 분리되어 있다",
-        "반복되는 실수는 프로젝트 린트·체크 규칙 후보로 제안한다"
-      ],
-      "instructions": "태스크 계획을 정리하거나 완료된 작업 보고서를 검토한다. 설계 문서와의 불일치나 과도한 검증 단계를 짚어 gameplay-dev에 보낸다. 파일은 수정하지 않는다."
-    },
-    {
-      "id": "systems-reviewer",
-      "title": "시스템 적대적 리뷰 (세이브·상태)",
-      "route": "deep-review",
-      "default": false,
+      "default": true,
       "readOnly": true,
+      "after": [
+        "pixel-artist"
+      ],
       "talksTo": [
+        "pixel-artist",
         "gameplay-dev"
       ],
-      "checkpoints": [
-        "지적마다 file:line과 깨지는 게임 상태(세이브·씬 전환·상태 동기화)를 적는다"
+      "skills": [
+        "pixel-art-direction",
+        "aseprite-tools"
       ],
-      "instructions": "현재 작업 변경분(diff)을 읽기 전용으로 검토해 세이브 포맷·씬 전환·상태 머신·전역 상태 결합 결함을 찾고 심각도순으로 gameplay-dev에 hc-team send --kind review로 보낸다."
+      "tools": [
+        "Aseprite CLI 읽기 전용 검사 · 1× 장면 비교 · 현재 프로젝트의 사용자 검수 기록"
+      ],
+      "checkpoints": [
+        "실제 플레이 배율과 장면에서 최신 사용자 피드백·기존 승인 기준·출시 게임 또는 공개 유료 팩 참고와 비교했다",
+        "실루엣·부피와 명암·재질·동작과 접지·배경/UI 속 가독성의 해당 항목을 증거로 판정했다",
+        "통과한 같은 개정본만 품질 판단과 원본·파생·승인 상태·통합 QA 방법을 함께 넘긴다"
+      ],
+      "instructions": "아티스트와 독립적으로 심사한다. 출력은 통과/수정/증거 부족과 직접 본 근거, 예전 피드백의 적용점, 비교 참고다. 확대판·자동 검사만으로 통과시키거나 유료 참고물을 구매·복제하지 않는다. 수정·증거 부족이면 hc-team send pixel-artist 계열 대상에게 --slice로 되돌리고, 부모에게 --kind blocked로 후속 인계를 멈춘다. 통과일 때만 아티스트 원본 묶음과 판정을 인계에 지정된 외부 보고서에 적고 hc-team ready --artifact --next-accept로 개발자에게 전달한다. 아트·런타임 파일이나 승인 기록을 바꾸지 않는다. 이 판정은 프로젝트의 원화·최종 승인과 구현 뒤 플레이 QA를 대체하지 않는다."
     }
   ]
 }

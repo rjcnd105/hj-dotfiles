@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "motion-interaction-lab",
   "name": "모션·인터랙션 랩 (변형 구현 · 제스처 재현 · 감각 리뷰)",
-  "description": "UI 모션·전환·제스처 변형안을 구현하고 실제 휠·트랙패드·터치 재현과 감각 리뷰로 비교·선택할 때. 기본: 모션 개발(creative-dev), 제스처 QA(browser-qa), 모션 크리틱(design-review). 선택: 성능·번들 리뷰(deep-review).",
+  "description": "UI 모션·전환·제스처 변형안을 구현하고 실제 휠·트랙패드·터치 재현과 감각 리뷰로 비교·선택할 때. 기본: 모션 개발(creative-dev, 변형별 1~N), 제스처 QA(browser-qa)·모션 크리틱(design-review)은 모든 변형을 공용 비교. 선택: 성능·번들 리뷰(deep-review).",
   "roles": [
     {
       "id": "motion-dev",
@@ -22,7 +22,8 @@
         "프로젝트의 린트·타입체크 및 관련 검증 명령이 통과한다",
         "모션 값을 일관된 토큰·상수로 관리하고 prefers-reduced-motion을 지켰다"
       ],
-      "instructions": "태스크와 프로젝트 오버레이에 정의된 목표에 맞춰 인터랙션 변형안을 구현하고, 변형별 시간·곡선·진입/퇴장 속도 차이를 1~2문장으로 요약한다. 완료 후 확인할 URL·변형 id·제스처를 gesture-qa에, 요약을 motion-critic에 보낸다. 피드백 반영 시 기존 비교안을 덮지 않고 파생안으로 분리한다."
+      "instructions": "태스크와 프로젝트 오버레이에 정의된 목표에 맞춰 인터랙션 변형안을 구현하고, 변형별 시간·곡선·진입/퇴장 속도 차이를 1~2문장으로 요약한다. 완료 후 확인할 URL·변형 id·제스처를 gesture-qa에, 요약을 motion-critic에 보낸다. 피드백 반영 시 기존 비교안을 덮지 않고 파생안으로 분리한다. parent가 변형 방향별로 motion-dev를 늘리면(motion-dev-2…) 맡은 변형의 파일·플래그만 고친다. 같은 체크아웃이라 변형 목록처럼 함께 쓰는 파일은 parent가 정한 한 인스턴스만 고친다.",
+      "scalable": true
     },
     {
       "id": "gesture-qa",
@@ -49,7 +50,8 @@
         "input-replay (`scripts/replay.mjs`로 실측 휠·트랙패드·스와이프 재현)",
         "ego-rec (`ego-rec test <automation.mjs>`)",
         "hc-team servers --run <runId> (라이브 URL 탐색)"
-      ]
+      ],
+      "verify": true
     },
     {
       "id": "motion-critic",
@@ -68,7 +70,8 @@
         "변형마다 유지·수정·폐기 판정과 바로 구현 가능한 수치(ms·곡선·거리)를 적는다",
         "폐기 방향은 이유를 남겨 반복을 막는다"
       ],
-      "instructions": "gesture-qa의 캡처와 motion-dev의 요약을 보고 태스크·프로젝트 오버레이에 주어진 디자인 방향과 인터랙션 완성도를 판정한다. 과한 크기 변화·튐·어색한 진입/퇴장 속도·초기 프레임 잘림을 구체적 수치 수정안으로 짚고, 최종 후보와 확인 URL을 parent에 hc-team send --kind result로 보낸다."
+      "instructions": "gesture-qa의 캡처와 motion-dev의 요약을 보고 태스크·프로젝트 오버레이에 주어진 디자인 방향과 인터랙션 완성도를 판정한다. 과한 크기 변화·튐·어색한 진입/퇴장 속도·초기 프레임 잘림을 구체적 수치 수정안으로 짚고, 최종 후보와 확인 URL을 parent에 hc-team send --kind result로 보낸다.",
+      "verify": true
     },
     {
       "id": "perf-reviewer",
@@ -83,7 +86,8 @@
         "번들 증감이나 렌더링 비용 영향을 측정 근거와 함께 제시한다",
         "레이아웃 유발 애니메이션, 미해제 타임라인/리스너, INP 위험을 file:line으로 지적한다"
       ],
-      "instructions": "모션 diff를 읽기 전용으로 검토한다. transform/opacity 외 속성 애니메이션, 강제 레이아웃, 언마운트 시 정리되지 않는 애니메이션 핸들·옵저버·리스너, 불필요한 번들 증가를 찾아 motion-dev에 hc-team send --kind review로 보낸다."
+      "instructions": "모션 diff를 읽기 전용으로 검토한다. transform/opacity 외 속성 애니메이션, 강제 레이아웃, 언마운트 시 정리되지 않는 애니메이션 핸들·옵저버·리스너, 불필요한 번들 증가를 찾아 motion-dev에 hc-team send --kind review로 보낸다.",
+      "verify": true
     }
   ]
 }

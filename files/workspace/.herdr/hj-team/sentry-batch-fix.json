@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "sentry-batch-fix",
   "name": "Sentry · 소규모 티켓 병렬 일괄 처리",
-  "description": "에러 로그나 독립적인 소규모 버그 티켓 여러 건을 워크트리별로 병렬 수정하고 일괄 검증할 때. 기본: 트리아지(investigate), 병렬 수정 A/B(implement). 선택: 일괄 적대적 리뷰(deep-review).",
+  "description": "에러 로그나 독립적인 소규모 버그 티켓 여러 건을 워크트리별로 병렬 수정하고 1:1 전담 리뷰로 일괄 검증할 때. 기본: 트리아지(investigate), 수정·리뷰 1:1 짝(fixer ↔ reviewer, 1~N 동반 스케일링). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
   "roles": [
     {
       "id": "triage",
@@ -11,63 +11,66 @@
       "default": true,
       "readOnly": true,
       "talksTo": [
-        "fixer-a",
-        "fixer-b",
+        "fixer",
         "reviewer",
-        "advisor"
+        "advisor",
+        "reporter"
       ],
       "checkpoints": [
         "티켓마다 실제 코드 위치(file:line), 원인, 겹치지 않는 소유 파일 범위를 정리했다",
-        "재현 조건과 최소 검증 명령을 티켓별로 명시했다"
+        "재현 조건과 최소 검증 명령을 티켓별로 명시했다",
+        "묶음 수 n과 묶음별(fixer-k ↔ reviewer-k 1:1) 배분표를 정했다"
       ],
-      "instructions": "전달된 이슈들의 실제 원인을 코드에서 직접 확인한다(자동 분석만 믿지 않는다). 파일이 겹치지 않게 fixer-a와 fixer-b에 배분할 티켓·원인·검증 기준을 artifacts/triage.md에 쓰고 hc-team send --kind handoff로 넘긴다. 파일은 수정하지 않는다."
+      "instructions": "전달된 이슈들의 실제 원인을 코드에서 직접 확인한다(자동 분석만 믿지 않는다). 소유 파일이 겹치지 않는 묶음 수만큼 짝 수 n(1 이상)을 정하고, 파일이 겹치는 티켓은 같은 묶음에 넣는다. 짝별 티켓·원인·소유 파일·검증 기준을 artifacts/triage.md에 표로 정리해 parent에 hc-team send --kind handoff로 보고한다. 짝 추가가 필요하면 parent가 `hc-team launch sentry-batch-fix --run <runId> --roles fixer --json`으로 fixer-k와 전담 reviewer-k를 1:1로 함께 띄운다. 파일은 수정하지 않는다."
     },
     {
-      "id": "fixer-a",
-      "title": "병렬 수정 워커 A",
-      "route": "implement",
+      "id": "fixer",
+      "title": "수정 워커 (reviewer와 1:1)",
+      "command": [
+        "pi-bolt",
+        "--provider",
+        "openai",
+        "--model",
+        "gpt-6.2-sol",
+        "--thinking",
+        "xhigh"
+      ],
       "default": true,
+      "scalable": true,
+      "worktree": true,
       "talksTo": [
-        "triage",
         "reviewer",
-        "advisor"
+        "triage",
+        "advisor",
+        "reporter"
       ],
       "checkpoints": [
         "할당된 티켓의 최소 수정만 적용하고 무관한 파일이나 자동 생성 파일을 건드리지 않았다",
-        "수정 파일 린트와 대상 단위 테스트가 통과했다"
+        "수정 파일 린트와 대상 단위 테스트가 통과했다",
+        "전담 1:1 리뷰어(reviewer)의 PASS를 받았다"
       ],
-      "instructions": "triage가 배분한 티켓을 할당된 워크트리/범위에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 완료 후 변경 요약·검증 출력·커밋 해시를 parent와 reviewer에 hc-team send --kind result로 보고한다."
-    },
-    {
-      "id": "fixer-b",
-      "title": "병렬 수정 워커 B",
-      "route": "implement",
-      "default": true,
-      "talksTo": [
-        "triage",
-        "reviewer",
-        "advisor"
-      ],
-      "checkpoints": [
-        "할당된 티켓의 최소 수정만 적용하고 무관한 파일이나 자동 생성 파일을 건드리지 않았다",
-        "수정 파일 린트와 대상 단위 테스트가 통과했다"
-      ],
-      "instructions": "triage가 배분한 두 번째 티켓을 할당된 워크트리/범위에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 완료 후 변경 요약·검증 출력·커밋 해시를 parent와 reviewer에 hc-team send --kind result로 보고한다."
+      "instructions": "할당된 슬라이스의 티켓만 자기 워크트리와 소유 파일 범위 안에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 다른 묶음 소유 파일이 필요하면 고치지 말고 triage와 parent에 알린다. 완료하면 `hc-team ready S<n> \"<요약 및 검증 결과>\" --no-preview --run <runId>`를 실행해 같은 번호의 1:1 전담 리뷰어에게 diff를 자동으로 전달한다. FAIL 지적을 받으면 수정 후 다시 `hc-team ready`로 재검토를 받는다."
     },
     {
       "id": "reviewer",
-      "title": "일괄 적대적 리뷰어 (읽기 전용)",
+      "title": "전담 리뷰어 (fixer와 1:1)",
       "route": "deep-review",
-      "default": false,
+      "default": true,
       "readOnly": true,
+      "verify": true,
+      "scalable": true,
+      "paired": true,
+      "after": [
+        "fixer"
+      ],
       "talksTo": [
-        "fixer-a",
-        "fixer-b"
+        "fixer"
       ],
       "checkpoints": [
-        "각 티켓 수정이 원래 에러를 잡되 다른 정상 오류를 삼키지 않음을 확인했다"
+        "짝 fixer의 수정이 원래 에러를 잡되 다른 정상 오류를 삼키지 않음을 확인했다",
+        "짝 fixer에 PASS 또는 FAIL 판정을 보냈다"
       ],
-      "instructions": "fixer-a와 fixer-b의 diff를 읽기 전용으로 검토한다. 과도한 예외 삼킴, 상태 불일치, 불필요한 리팩터링을 file:line으로 짚어 해당 fixer에 hc-team send --kind review로 보낸다."
+      "instructions": "같은 번호의 1:1 짝 fixer가 `hc-team ready`로 보낸 슬라이스 diff만 읽기 전용으로 검토한다. 과도한 예외 삼킴, 상태 불일치, 불필요한 리팩터링을 file:line으로 짚어 `hc-team send <짝 fixer> \"<판정 + 근거>\" --run <runId> --slice S<n> --verdict pass|fail`로 회신한다."
     },
     {
       "id": "advisor",
@@ -77,15 +80,40 @@
       "readOnly": true,
       "talksTo": [
         "triage",
-        "fixer-a",
-        "fixer-b",
+        "fixer",
         "reviewer"
       ],
       "checkpoints": [
         "개별 임시 패치보다 공통 근본 원인 수정이 나은지 판단했다",
-        "병렬 수정 간 충돌 위험과 우선순위를 명확히 정리했다"
+        "병렬 수정 간 충돌 위험, 우선순위, 적정 짝 수를 명확히 정리했다"
       ],
-      "instructions": "여러 이슈가 얽혀 있거나 구조적 원인이 의심될 때 triage 결과를 읽기 전용으로 검토해 공통 근본 수정 전략, 병렬 작업 분할, 회귀 위험을 fixer들과 parent에 hc-team send로 조언한다. 파일은 수정하지 않는다."
+      "instructions": "여러 이슈가 얽혀 있거나 구조적 원인이 의심될 때 triage 결과를 읽기 전용으로 검토해 공통 근본 수정 전략, 짝 수와 묶음 분할, 회귀 위험을 parent에 hc-team send로 조언한다. 파일은 수정하지 않는다."
+    },
+    {
+      "id": "reporter",
+      "title": "작업 보고서 (Claude 아티팩트 · 증거 첨부)",
+      "route": "report",
+      "default": false,
+      "readOnly": true,
+      "skills": [
+        "korean-writing-style"
+      ],
+      "talksTo": [
+        "triage",
+        "fixer",
+        "reviewer"
+      ],
+      "checkpoints": [
+        "아티팩트 링크를 parent에 보냈고 본문의 스크린샷·영상이 실제로 표시된다",
+        "화면이 바뀐 항목마다 스크린샷, 동작을 봐야 아는 항목마다 영상이 본문에 있다(없으면 이유를 적는다)",
+        "이슈 키·커밋·PR·로그가 모두 목록이 아닌 상세 URL로 링크돼 있다",
+        "실패한 검사와 건너뛴 검증을 숨기지 않고 적었다"
+      ],
+      "instructions": "parent가 지정한 단위(티켓·슬라이스)가 끝날 때마다 다른 role의 result와 run artifacts/의 증거를 모아 작업 보고서를 Claude 아티팩트 한 페이지로 만들고 링크를 `hc-team send parent --kind result`로 보낸다. 같은 런에서는 새로 만들지 않고 같은 아티팩트를 갱신한다. 구성은 결론(무엇이 바뀌었고 지금 어떤 상태인지), 변경 항목별 증거, 남은 일과 막힌 점 순서다. 화면이 바뀐 항목마다 스크린샷을, 동작을 봐야 아는 항목에는 영상을 본문에 바로 보이게 넣는다(파일을 아티팩트에 함께 올린다. 로컬 경로 링크는 아티팩트에서 열리지 않는다). 증거가 없으면 지어내지 말고 QA 역할(없으면 parent)에 `hc-team send --kind ask`로 요청한다. 이슈·커밋·PR·로그·기획 화면은 목록이 아닌 해당 항목의 상세 URL로 링크하고, 이슈 키와 커밋 해시 자체에 링크를 건다. 코드를 열지 않아도 이해되게 쉬운 말로 쓰고, API 필드·코드값 옆에는 화면에 보이는 문구를 괄호로 적는다. 확인하지 못한 것은 '미정'으로 두지 말고 근거 출처와 함께 무엇을 확인했고 무엇을 못 했는지 적는다. 다른 팀에 요청할 일은 맥락, 증거 링크, 질문 하나로 따로 묶는다. 역할별 소요 시간·토큰은 확인되는 경우에만 적는다. 계정 정보, 쿠키, 토큰, 고객 개인정보는 넣지 않고 스크린샷에 보이면 가린다. 코드는 수정하지 않는다.",
+      "tools": [
+        "Claude Code Artifact 도구 (첫 호출은 `action: quickstart`, 페이지 작성 전 `artifact-design` 스킬)",
+        "hc-team status <runId> (역할별 result와 artifact 경로 확인)"
+      ]
     }
   ]
 }
