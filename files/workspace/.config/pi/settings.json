@@ -28,7 +28,6 @@
     "npm:@sting8k/pi-vcc",
     "npm:pi-ask-user",
     "npm:pi-intercom",
-    "npm:pi-claude-bridge",
     "npm:@narumitw/pi-goal",
     "npm:pi-openai-fast-mode",
     "git:github.com/rjcnd105/hj-agent-tools"
@@ -96,7 +95,7 @@
       }
     }
   },
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "theme": "dark",
   "skills": [
     "-/Users/hj/.agents/skills/claude-api/SKILL.md",
@@ -114,6 +113,6 @@
   "extensionChangelogVersions": {
     "{\"source\":\"git:github.com/nicobailon/pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:@sting8k/pi-vcc\",\"scope\":\"user\"}": "0.12.1",
-    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.55.4"
+    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.55.11"
   }
 }

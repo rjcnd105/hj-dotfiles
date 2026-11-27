@@ -8,6 +8,15 @@
       "command": "codegraph",
       "description": "Symbol graph and verbatim source for repos that have a .codegraph/ index",
       "exposure": "codemode"
+    },
+    "iphone": {
+      "args": [
+        "mcp",
+        "--local"
+      ],
+      "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+      "description": "Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)",
+      "exposure": "codemode"
     }
   }
 }

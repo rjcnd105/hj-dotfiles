@@ -241,9 +241,6 @@ skills:
   - name: show-me
     source: github.com/humanlayer/skills/plugins/show-me/skills/show-me
     branch: main
-  - name: reverse-engineer-anything
-    source: github.com/morluto/rea/.agents/skills/reverse-engineer-anything
-    branch: main
   - name: agent-desktop
     source: github.com/vercel-labs/agent-desktop/skills/agent-desktop
     branch: main
@@ -317,6 +314,15 @@ mcp:
       piOptions:
         exposure: codemode
         description: Symbol graph and verbatim source for repos that have a .codegraph/ index
+    iphone:
+      command: /opt/homebrew/opt/iphone-control/bin/iphone-control
+      args:
+        - mcp
+        - --local
+      targets: [claude, codex, cursor, pi]
+      piOptions:
+        exposure: codemode
+        description: Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)
     openaiDeveloperDocs:
       url: https://developers.openai.com/mcp
       targets: [claude, codex, cursor]

@@ -51,6 +51,14 @@
       ],
       "command": "codegraph",
       "type": "stdio"
+    },
+    "iphone": {
+      "args": [
+        "mcp",
+        "--local"
+      ],
+      "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+      "type": "stdio"
     }
   }
 }

@@ -46,6 +46,13 @@
 			"env": {
 				"HINDSIGHT_MCP_HARNESS": "antigravity-cli"
 			}
+		},
+		"iphone": {
+			"command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+			"args": [
+				"mcp",
+				"--local"
+			]
 		}
 	}
 }

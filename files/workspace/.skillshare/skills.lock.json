@@ -3,8 +3,8 @@
   "skills": {
     "agent-desktop": {
       "source": "github.com/vercel-labs/agent-desktop/skills/agent-desktop",
-      "commit": "8ffecc1d3d088727f8d84baf4dde0224aab2e8ad",
-      "tree_hash": "2b8dc2b7d5927a1e21713db09683e1ca3e87f2bc"
+      "commit": "e3d65c25fd9a5271b6cbc0c98b7761a4815377c0",
+      "tree_hash": "b509439767dfc7cb042a658b69bb21147bc3cfcc"
     },
     "architect": {
       "source": "github.com/backnotprop/pstack/skills/architect",
@@ -58,18 +58,18 @@
     },
     "diagram-design": {
       "source": "github.com/cathrynlavery/diagram-design/skills/diagram-design",
-      "commit": "b228c5d77794a84150fca41b22940bb316b1398d",
-      "tree_hash": "912c4832afaf65c33969cf025c0a30c05e4f9cdf"
+      "commit": "c2ca51da4add9bb0ab0e4f3acecb96567cfb93b2",
+      "tree_hash": "789c3c226d7591587ce272a2715b60f28f1e0f8b"
     },
     "domain-modeling": {
       "source": "github.com/mattpocock/skills/skills/engineering/domain-modeling",
-      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
-      "tree_hash": "ea30ee454ba264543dbe40737973b1a5afb9f0e6"
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "tree_hash": "e6ad07cda2c7debcb9cdcf796d6101898b4eb158"
     },
     "figma": {
       "source": "github.com/heygen-com/hyperframes/skills/figma",
-      "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
-      "tree_hash": "98ea5c6c021a3a4dd9dba13c821ab96bd9012a6a"
+      "commit": "273ef5a525178f5314645075827570258d5865a2",
+      "tree_hash": "65c549b13d446caaf1c71e97a2d9e54688d5f494"
     },
     "figure-it-out": {
       "source": "github.com/backnotprop/pstack/skills/figure-it-out",
@@ -103,13 +103,13 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
-      "tree_hash": "c8a4e37f734ed910d18bedd8881c14ced6f702d9"
+      "commit": "273ef5a525178f5314645075827570258d5865a2",
+      "tree_hash": "a31985688895e55eb4fc8ff0e6e6a6fe19949455"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
-      "tree_hash": "6100aad9f1fc9914e9a6099927b08a14ec32706b"
+      "commit": "273ef5a525178f5314645075827570258d5865a2",
+      "tree_hash": "fd67da0b16729ffa8f1ab59873b95c35b18570e7"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",
@@ -167,8 +167,8 @@
     },
     "media-use": {
       "source": "github.com/heygen-com/hyperframes/skills/media-use",
-      "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
-      "tree_hash": "50d27e7f81a1b5c3c73e79d2cddc7cff188e2b65"
+      "commit": "2a76b02a01f1780922c925687a1886867f6b1851",
+      "tree_hash": "7d57520ae1271df6082064b172011955b74710eb"
     },
     "modern-react-guidance": {
       "source": "github.com/adhhamdev/modern-react-guidance",
@@ -176,8 +176,8 @@
     },
     "modern-web-guidance": {
       "source": "github.com/GoogleChrome/modern-web-guidance/skills/modern-web-guidance",
-      "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
-      "tree_hash": "94cd548883b7cd735ee0d2bdd723c68a212a0933"
+      "commit": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
+      "tree_hash": "c26284739d4cb94083277681a82e6a8dd8436ed6"
     },
     "nixos-managing": {
       "source": "github.com/michalzubkowicz/nixos-management-skill/nixos-managing",
@@ -206,8 +206,8 @@
     },
     "poteto-help": {
       "source": "github.com/backnotprop/pstack/skills/poteto-help",
-      "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
-      "tree_hash": "60166b95c259a8fe0a5ec9f5ad6e710665fb85f6"
+      "commit": "3d02484fd5f14d624160d7b07cefbffd5e667550",
+      "tree_hash": "e4278a3bad8304b7eb1502af7cb264f24363240b"
     },
     "poteto-mode": {
       "source": "github.com/backnotprop/pstack/skills/poteto-mode",
@@ -349,11 +349,6 @@
       "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
       "tree_hash": "46c2da706d8ffcb86f58d801319982988d0d2371"
     },
-    "reverse-engineer-anything": {
-      "source": "github.com/morluto/rea/.agents/skills/reverse-engineer-anything",
-      "commit": "299c592b636de2080f6ce123e5fbc58effce45f2",
-      "tree_hash": "fd813a7aa6ed9d12b95d8fbe1fcf0a49767a8536"
-    },
     "setup-pstack": {
       "source": "github.com/backnotprop/pstack/skills/setup-pstack",
       "commit": "c3464c11c60b1352d5e8f5f0428a3a6943837568",
@@ -381,8 +376,8 @@
     },
     "statechart": {
       "source": "github.com/backnotprop/pstack/skills/statechart",
-      "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
-      "tree_hash": "bc53a83a64b6400b481c50681e078332c5180ec1"
+      "commit": "29cb34f1c58718080449719d3d2a120f5248b6aa",
+      "tree_hash": "e5eb6baff30a90dd48da786ad3005a7f74fe9b86"
     },
     "swarm": {
       "source": "github.com/backnotprop/pstack/skills/swarm",

@@ -12,6 +12,7 @@
     ./sops.nix
     ./pi.nix
     ./hindsight.nix
+    ./iphone-control.nix
     ./worktrunk.nix
     ../../sharedHome/cli
     ../../sharedHome/development

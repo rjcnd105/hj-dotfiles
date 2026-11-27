@@ -32,7 +32,9 @@ sops.age_key_file = "{{env.HOME}}/.config/sops/age/keys.txt"
 "brew:whisper.cpp" = "latest"
 "brew:getsentry/tools/sentry" = "latest"
 "brew:peterldowns/tap/localias" = "latest"
+"brew:derrors/tap/iphone-control" = "latest"
 "brew-cask:android-platform-tools" = "latest"
+"brew-cask:azure-cli" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:openlogi" = "latest"
 "brew-cask:orbstack" = "latest"
@@ -139,6 +141,16 @@ version = "latest"
 # Pi needs zstd from Node >= 22.19. Its bin shim prefers a sibling `node`, so
 # link the global Node 26 there; repos that pin an older Node still run Pi.
 postinstall = { run = 'ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/node/26/bin/node" "$MISE_TOOL_INSTALL_PATH/node_modules/.bin/node"', when = "always" }
+
+# Pi compiled ahead of time (third-party fork, same Pi version). Shares ~/.pi/agent with
+# `pi`, so settings, packages and sessions are common. Options follow upstream's mise guide:
+# https://pi-bolt.opensec.in/docs/installation.html
+[tools."github:opensec-git/Pi-Bolt"]
+version = "latest"
+version_prefix = "bolt-v"
+asset_pattern = "pi-bolt-darwin-arm64.tar.gz"
+rename_exe = { pi = "pi-bolt" }
+filter_bins = "pi-bolt"
 
 [tools."npm:bash-language-server"]
 version = "latest"

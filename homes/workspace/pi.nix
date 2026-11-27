@@ -13,7 +13,6 @@ in
   home.file = {
     ".pi/agent/settings.json" = link "settings.json";
     ".pi/agent/models.json" = link "models.json";
-    ".pi/agent/claude-bridge.json" = link "claude-bridge.json";
     # Pi reads one context file from its agent directory, so the shared guide
     # (synced to .config/pi/AGENTS.md by skillshare extras) takes AGENTS.md and
     # Pi-specific rules use APPEND_SYSTEM.md.

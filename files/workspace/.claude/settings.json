@@ -105,13 +105,14 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "fable",
+  "model": "opus",
   "fallbackModel": [
     "claude-sonnet-5-5"
   ],
   "enabledMcpjsonServers": [
     "chrome-devtools",
     "codegraph",
+    "iphone",
     "node_repl"
   ],
   "disabledMcpjsonServers": [
@@ -226,10 +227,11 @@
   "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "xhigh"
+      "effortLevel": "xhigh",
+      "autoCompactWindow": 500000
     },
     "claude-fable-5-2": {
-      "effortLevel": "xhigh",
+      "effortLevel": "high",
       "autoCompactWindow": 500000
     }
   },
