@@ -323,11 +323,22 @@ enabled = true
 [plugins."visualize@openai-bundled"]
 enabled = true
 
-[mcp_servers.chrome-devtools]
-command = "npx"
-args = ["chrome-devtools-mcp@latest", "--auto-connect", "--channel=stable"]
+[plugins."plan@openai-bundled"]
+enabled = true
 
-[mcp_servers.chrome-devtools.env]
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+
 
 [mcp_servers.hindsight]
 command = "node"
@@ -336,8 +347,6 @@ command = "node"
 args = ["--preserve-symlinks-main", "/Users/hj/.hindsight/coding-agents/dist/mcp-server.js"]
 env = { HINDSIGHT_MCP_HARNESS = "codex" }
 
-[mcp_servers.openaiDeveloperDocs]
-url = "https://developers.openai.com/mcp"
 
 [mcp_servers.node_repl]
 args = []
@@ -372,11 +381,7 @@ enabled = false
 [mcp_servers.brilliant]
 url = "http://127.0.0.1:3333/mcp"
 
-[mcp_servers.rea]
-command = "npx"
-args = ["-y", "rea-agents@latest", "mcp"]
 
-[mcp_servers.rea.env]
 
 [mcp_servers.codegraph]
 args = ['serve', '--mcp']

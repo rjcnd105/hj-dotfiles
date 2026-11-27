@@ -95,7 +95,11 @@ version = "latest"
 
 [tools.node]
 version = "26"
-postinstall = "corepack enable"
+
+# Node 25+ no longer bundles corepack, so `corepack enable` can't provide pnpm.
+# pnpm itself switches to the version in a project's `packageManager` field.
+[tools.pnpm]
+version = "latest"
 
 [tools.python]
 version = "latest"
@@ -138,9 +142,9 @@ version = "latest"
 
 [tools."npm:@earendil-works/pi-coding-agent"]
 version = "latest"
-# Pi needs zstd from Node >= 22.19. Its bin shim prefers a sibling `node`, so
-# link the global Node 26 there; repos that pin an older Node still run Pi.
-postinstall = { run = 'ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/node/26/bin/node" "$MISE_TOOL_INSTALL_PATH/node_modules/.bin/node"', when = "always" }
+# Pi needs zstd from Node >= 22.19. Bind its launchers to Node 26 so repos that
+# pin an older Node still run Pi (needs the default embedded aube installer).
+node = "26"
 
 # Pi compiled ahead of time (third-party fork, same Pi version). Shares ~/.pi/agent with
 # `pi`, so settings, packages and sessions are common. Options follow upstream's mise guide:
@@ -173,13 +177,6 @@ version = "latest"
 # The release archive keeps agent-desktop-macos-helper beside the binary, as upstream requires.
 [tools."github:vercel-labs/agent-desktop"]
 version = "latest"
-
-# Lets agents drive a phone: an iPhone through iPhone Mirroring, or an Android over adb.
-# Upstream installs it on Python 3.12. Its skill is a local skillshare skill written by
-# `phone-harness skill` (files/workspace/.skillshare/skills/phone-harness); rewrite it after upgrades.
-[tools."pypi:phone-harness"]
-version = "latest"
-python = "3.12"
 
 # [tools.redis]
 # version = "latest"

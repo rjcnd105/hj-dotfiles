@@ -7,7 +7,7 @@
   leading `=` as a command path, and a failed expansion aborts the rest of the
   command line. Leave operators inside `[[ ]]` unquoted.
 
-<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=3620002448f5be11 -->
+<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=3f808044ede541f0 -->
 # Personal Agent Guide
 
 ## Role and communication
@@ -150,4 +150,8 @@
   when new changes, failures, or unresolved concerns justify it.
 - If blocked, report the strongest established result, exact gap, and minimal
   next action or input.
+- When driving a connected iPhone via the `iphone` MCP server, default to the
+  accessibility tree (`iphone_list_elements` and `then: "elements"`) and
+  `iphone_batch`; fall back to `iphone_screenshot` only when the tree is empty,
+  reports `incomplete: true`, or targets textless icons/canvases.
 <!-- /skillshare:extra -->

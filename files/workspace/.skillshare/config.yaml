@@ -17,7 +17,6 @@ targets:
   - name: cursor
     skills:
       enabled: false
-
 skills:
   - name: architect
     source: github.com/backnotprop/pstack/skills/architect
@@ -270,7 +269,9 @@ skills:
     branch: main
   - name: herdr-core
     source: https://github.com/herdrdev/herdr-core/skills/herdr-core
-
+  - name: iphone-control
+    source: github.com/Derrors/iphone-control/skills/iphone-control
+    branch: main
 # .skillshare/extras/agent-guide/AGENTS.md is the harness-agnostic shared core.
 # Each agent keeps its own rules separately: Claude uses .claude/rules/*.md,
 # Pi uses .config/pi/APPEND_SYSTEM.md, and Codex / Antigravity / Cursor keep
@@ -295,49 +296,37 @@ extras:
       - path: .gemini
         mode: append
         as: AGENTS.md
-
 mcp:
   servers:
-    chrome-devtools:
-      command: npx
-      args:
-        - chrome-devtools-mcp@latest
-        - --auto-connect
-        - --channel=stable
-      targets: [claude, codex, cursor]
     codegraph:
       command: codegraph
       args:
         - serve
         - --mcp
-      targets: [claude, codex, cursor, pi]
+      targets:
+        - claude
+        - codex
+        - cursor
+        - pi
       piOptions:
-        exposure: codemode
         description: Symbol graph and verbatim source for repos that have a .codegraph/ index
+        exposure: codemode
     iphone:
       command: /opt/homebrew/opt/iphone-control/bin/iphone-control
       args:
         - mcp
         - --local
-      targets: [claude, codex, cursor, pi]
+      targets:
+        - claude
+        - codex
+        - cursor
+        - pi
       piOptions:
-        exposure: codemode
         description: Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)
-    openaiDeveloperDocs:
-      url: https://developers.openai.com/mcp
-      targets: [claude, codex, cursor]
-    rea:
-      command: npx
-      args:
-        - -y
-        - rea-agents@latest
-        - mcp
-      targets: [claude, codex, cursor]
-
+        exposure: codemode
 ignore:
   - .DS_Store
   - .git/
   - __pycache__/
-
 audit:
   block_threshold: CRITICAL

@@ -1,18 +1,5 @@
 {
   "mcpServers": {
-    "chrome-devtools": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "chrome-devtools-mcp@latest",
-        "--auto-connect",
-        "--channel=stable"
-      ]
-    },
-    "openaiDeveloperDocs": {
-      "type": "http",
-      "url": "https://developers.openai.com/mcp"
-    },
     "node_repl": {
       "type": "stdio",
       "command": "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl",
@@ -34,15 +21,6 @@
       },
       "args": [],
       "startup_timeout_sec": 120
-    },
-    "rea": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "rea-agents@latest",
-        "mcp"
-      ]
     },
     "codegraph": {
       "args": [

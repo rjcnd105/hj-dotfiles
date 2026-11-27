@@ -140,3 +140,7 @@
   when new changes, failures, or unresolved concerns justify it.
 - If blocked, report the strongest established result, exact gap, and minimal
   next action or input.
+- When driving a connected iPhone via the `iphone` MCP server, default to the
+  accessibility tree (`iphone_list_elements` and `then: "elements"`) and
+  `iphone_batch`; fall back to `iphone_screenshot` only when the tree is empty,
+  reports `incomplete: true`, or targets textless icons/canvases.

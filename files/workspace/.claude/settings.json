@@ -110,13 +110,9 @@
     "claude-sonnet-5-5"
   ],
   "enabledMcpjsonServers": [
-    "chrome-devtools",
     "codegraph",
     "iphone",
     "node_repl"
-  ],
-  "disabledMcpjsonServers": [
-    "openaiDeveloperDocs"
   ],
   "skillOverrides": {
     "but": "off",
