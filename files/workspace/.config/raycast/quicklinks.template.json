@@ -1,0 +1,73 @@
+[
+  {
+    "name": "Jira 이슈 열기",
+    "link": "${JIRA_HOST}/browse/{argument name=\"key\"}"
+  },
+  {
+    "name": "Jira 검색",
+    "link": "${JIRA_HOST}/issues/?jql=text%20~%20{argument name=\"검색어\" | json-stringify}%20ORDER%20BY%20updated%20DESC"
+  },
+  {
+    "name": "Jira 내 진행 이슈",
+    "link": "${JIRA_HOST}/issues/?jql=assignee%20%3D%20currentUser()%20AND%20statusCategory%20!%3D%20Done%20ORDER%20BY%20updated%20DESC"
+  },
+  {
+    "name": "Bitbucket PR 목록",
+    "link": "https://bitbucket.org/${BITBUCKET_WORKSPACE}/{argument name=\"repo\" options=\"${RAYCAST_PR_REPOS}\"}/pull-requests/"
+  },
+  {
+    "name": "GitHub 코드 검색 (hj-agent-tools)",
+    "link": "https://github.com/search?type=code&q=repo%3Arjcnd105%2Fhj-agent-tools%20{argument name=\"q\"}"
+  },
+  {
+    "name": "Hugging Face 모델 검색",
+    "link": "https://huggingface.co/models?search={argument name=\"q\"}"
+  },
+  {
+    "name": "OpenRouter 모델 검색",
+    "link": "https://openrouter.ai/models?q={argument name=\"q\"}"
+  },
+  {
+    "name": "네이버 지도 검색",
+    "link": "https://map.naver.com/p/search/{argument name=\"장소\"}"
+  },
+  {
+    "name": "${RAYCAST_QL_API_DOCS_NAME}",
+    "link": "${RAYCAST_QL_API_DOCS_URL}",
+    "openWith": "ego lite"
+  },
+  {
+    "name": "Hindsight UI",
+    "link": "${RAYCAST_QL_HINDSIGHT_URL}"
+  },
+  {
+    "name": "${RAYCAST_QL_STOREFRONT_NAME}",
+    "link": "${RAYCAST_QL_STOREFRONT_URL}",
+    "openWith": "ego lite"
+  },
+  {
+    "name": "${RAYCAST_QL_SERVICE_NAME}",
+    "link": "${RAYCAST_QL_SERVICE_URL}",
+    "openWith": "ego lite"
+  },
+  {
+    "name": "${RAYCAST_QL_ADMIN_NAME}",
+    "link": "${RAYCAST_QL_ADMIN_URL}",
+    "openWith": "ego lite"
+  },
+  {
+    "name": "${RAYCAST_QL_LAB_NAME}",
+    "link": "${RAYCAST_QL_LAB_URL}",
+    "openWith": "ego lite"
+  },
+  {
+    "name": "localhost",
+    "link": "http://localhost:{argument name=\"port\" default=\"3005\"}",
+    "openWith": "ego lite"
+  },
+  {
+    "name": "${RAYCAST_QL_LOGS_NAME}",
+    "link": "${RAYCAST_QL_LOGS_URL}",
+    "openWith": "ego lite"
+  }
+]

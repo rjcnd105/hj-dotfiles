@@ -16,3 +16,9 @@ __pycache__/
 
 # `mise skills sync` links into this machine's mise installs; never source.
 /.claude/skills/
+
+# Raycast: 사내 호스트·워크스페이스·레포명이 든 로컬 전용 파일.
+# 공개 템플릿(.mise.template.toml, *.template.json)과 scripts/.lib/render-json.sh로 만든다.
+/files/workspace/.config/raycast/.mise.toml
+/files/workspace/.config/raycast/quicklinks.json
+/files/workspace/.config/raycast/snippets.json

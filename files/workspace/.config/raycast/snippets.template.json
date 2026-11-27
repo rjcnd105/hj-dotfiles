@@ -1,0 +1,107 @@
+[
+  {
+    "name": "날짜+시각 (Espanso :date)",
+    "keyword": ";;date",
+    "text": "{date format=\"yyyy.MM.dd HH:mm:ss\"}"
+  },
+  {
+    "name": "오늘 날짜 (Espanso :currday)",
+    "keyword": ";;day",
+    "text": "{date format=\"yyyy.MM.dd\"}"
+  },
+  {
+    "name": "짧은 날짜 (Espanso :currsday)",
+    "keyword": ";;sday",
+    "text": "{date format=\"yy.MM.dd\"}"
+  },
+  {
+    "name": "console.log (Espanso :clog)",
+    "keyword": ";;clog",
+    "text": "console.log({cursor});"
+  },
+  {
+    "name": "console.log + 시각 (Espanso :tlog)",
+    "keyword": ";;tlog",
+    "text": "console.log({cursor}, \"{date format=\"MM.dd HH:mm:ss\"}\");"
+  },
+  {
+    "name": "JSDoc 블록 (Espanso :doc)",
+    "keyword": ";;doc",
+    "text": "/**\n * {cursor}\n * @example\n *\n **/"
+  },
+  {
+    "name": "Tailwind 가운데 정렬 (Espanso :tw_fc)",
+    "keyword": ";;twfc",
+    "text": "flex justify-center items-center"
+  },
+  {
+    "name": "에이전트: 적대적 리뷰",
+    "keyword": ";;rv",
+    "text": "아래 변경을 적대적으로 리뷰해줘. 칭찬과 요약은 빼고, 실제로 깨지는 입력이나 상태와 그 결과만 심각도 순으로 적어줘. 항목마다 file:line과 재현 조건을 붙이고, 직접 확인하지 못한 것은 \"추정\"이라고 표시해줘.\n\n{clipboard}\n\n{cursor}"
+  },
+  {
+    "name": "에이전트: 원인 진단",
+    "keyword": ";;fx",
+    "text": "아래 오류의 근본 원인을 찾아줘. 고치기 전에 (1) 재현 조건 (2) 원인이 되는 코드 위치 (3) 그렇게 판단한 증거를 먼저 보여줘. 증상만 가리는 수정은 하지 마.\n\n```\n{clipboard | trim}\n```\n\n{cursor}"
+  },
+  {
+    "name": "에이전트: 설계만",
+    "keyword": ";;ds",
+    "text": "구현하지 말고 계획만 줘.\n1. 바꿀 파일과 이유\n2. 기존 구조에서 이 변경을 맡아야 하는 곳\n3. 더 단순한 대안 하나와 그걸 버리는 이유\n4. 끝났다고 판단할 검증 명령\n모르는 부분은 추측하지 말고 질문으로 남겨줘.\n\n목표: {cursor}"
+  },
+  {
+    "name": "에이전트: 위임 브리프",
+    "keyword": ";;dg",
+    "text": "[목표] {cursor}\n[범위] 건드릴 경로: / 건드리지 않을 것:\n[근거]\n{clipboard}\n[완료 조건] 실행할 검증 명령과 기대 결과:\n[보고] 결과 먼저, 바꾼 파일, 실행한 검증, 남은 위험 순서로."
+  },
+  {
+    "name": "jj: 커밋 설명",
+    "keyword": ";;jd",
+    "text": "jj desc -m \"{argument name=\"type\" options=\"feat, fix, chore, refactor, docs\"}: {cursor}\""
+  },
+  {
+    "name": "jj: 북마크 옮기고 푸시",
+    "keyword": ";;jp",
+    "text": "jj bookmark set {argument name=\"bookmark\"} -r @- && jj git push -b {argument name=\"bookmark\"}"
+  },
+  {
+    "name": "sops: 시크릿 주입 실행",
+    "keyword": ";;sx",
+    "text": "sops exec-env ./secrets/shared/secrets.yaml '{cursor}'"
+  },
+  {
+    "name": "QA: 로케일 매트릭스",
+    "keyword": ";;qa",
+    "text": "## QA · {argument name=\"Jira 키\"} · {date format=\"yyyy-MM-dd\"}\n대상: {clipboard}\n\n| locale | local | dev | stg | prod | 메모 |\n|---|---|---|---|---|---|\n| kr/ko | ☐ | ☐ | ☐ | ☐ | |\n| us/en | ☐ | ☐ | ☐ | ☐ | |\n| jp/ja | ☐ | ☐ | ☐ | ☐ | |\n| cn/zh-CN | ☐ | ☐ | ☐ | ☐ | |\n| int/en | ☐ | ☐ | ☐ | ☐ | |\n\n확인: 문구 넘침과 줄바꿈 / 통화·가격 표기 / 날짜 형식 / 폰트 대체 / 링크가 로케일을 유지하는지\n{cursor}"
+  },
+  {
+    "name": "Jira: 버그 티켓",
+    "keyword": ";;bug",
+    "text": "### 현상\n{cursor}\n\n### 재현 경로\n1. \n2. \n\n### 기대 결과\n\n### 실제 결과\n\n### 환경\n- URL: {clipboard}\n- 환경/로케일: \n- 브라우저: \n- 확인 시각: {date format=\"yyyy-MM-dd HH:mm\"}"
+  },
+  {
+    "name": "PR: 본문 (simple-pr 형식)",
+    "keyword": ";;pr",
+    "text": "## 배경\n[{argument name=\"Jira 키\"}](${JIRA_HOST}/browse/{argument name=\"Jira 키\"})\n\n## 변경\n- {cursor}\n\n## 확인\n- [ ] local: kr/ko, us/en\n- [ ] dev: jp/ja, cn/zh-CN, int/en\n- [ ] 회귀: \n\n## 리뷰어가 먼저 볼 곳\n- "
+  },
+  {
+    "name": "Jira: 이슈 링크 (일반 키)",
+    "keyword": ";;ji",
+    "text": "${JIRA_HOST}/browse/{argument name=\"Jira 키\"}"
+  },
+  {
+    "name": "simple-pr: PR 찾기 명령",
+    "keyword": ";;spf",
+    "text": "BITBUCKET_REPO_SLUG={argument name=\"repo\" options=\"${RAYCAST_PR_REPOS}\"} simple-pr bitbucket find --from {cursor} --all"
+  },
+  {
+    "name": "simple-pr: PR 생성 미리보기",
+    "keyword": ";;spc",
+    "text": "BITBUCKET_REPO_SLUG={argument name=\"repo\" options=\"${RAYCAST_PR_REPOS}\"} simple-pr bitbucket create --from {cursor} --to {argument name=\"to\" default=\"dev\"} --dry-run"
+  },
+  {
+    "name": "QA: 5개 로케일 URL",
+    "keyword": ";;url5",
+    "text": "https://{argument name=\"host\" default=\"${RAYCAST_QA_HOST}\"}/kr/ko{argument name=\"path\" default=\"/\"}\nhttps://{argument name=\"host\" default=\"${RAYCAST_QA_HOST}\"}/us/en{argument name=\"path\" default=\"/\"}\nhttps://{argument name=\"host\" default=\"${RAYCAST_QA_HOST}\"}/jp/ja{argument name=\"path\" default=\"/\"}\nhttps://{argument name=\"host\" default=\"${RAYCAST_QA_HOST}\"}/cn/zh-CN{argument name=\"path\" default=\"/\"}\nhttps://{argument name=\"host\" default=\"${RAYCAST_QA_HOST}\"}/int/en{argument name=\"path\" default=\"/\"}"
+  }
+]

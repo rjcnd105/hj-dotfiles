@@ -1,0 +1,63 @@
+# Raycast 스크립트·Quicklink·Snippet 설정 템플릿 (git 추적, 자리표시자만).
+#
+# 쓰는 법:
+#   cp .mise.template.toml .mise.toml   # .mise.toml은 gitignored. 실제 사내 값은 여기에만 둔다.
+#   $EDITOR .mise.toml                  # 아래 자리표시자를 실제 값으로 바꾼다.
+#   bash scripts/.lib/render-json.sh    # quicklinks.json·snippets.json 생성(또는 mise trust 후 mise run render)
+#
+# Raycast는 mise 셸 훅 없이 스크립트를 실행한다. scripts/.lib/config.sh가 [env] 표만 직접 읽는다.
+# 읽는 순서: RAYCAST_ENV_FILE > ~/.config/raycast/.mise.toml > 이 폴더의 .mise.toml.
+# 같은 이름의 환경변수가 있으면 그 값이 먼저다.
+# 지원 형식: KEY = "기본 문자열"(\" \\ \t만) 또는 KEY = '리터럴 문자열', 한 줄에 하나.
+# 값에 큰따옴표가 들어가면 리터럴 문자열('...')을 쓴다. mise 템플릿 문법({{ }})은 쓰지 않는다.
+
+[env]
+# --- Jira · Bitbucket (smart-jump.sh, Quicklink, Snippet) ---
+# 끝 슬래시 없이 적는다.
+JIRA_HOST = "https://your-org.atlassian.net"
+BITBUCKET_WORKSPACE = "your-workspace"
+# smart-jump의 "pr 812"·커밋 해시가 여는 기본 repo.
+BITBUCKET_REPO_SLUG = "repo-a"
+# Quicklink·Snippet의 repo 선택지. Raycast options 형식대로 ", "로 구분한다.
+RAYCAST_PR_REPOS = "repo-a, repo-b"
+
+# --- 환경 전환 등록 표 (env-switch.sh, qa-evidence.sh, smart-jump.sh) ---
+# 서비스군 이름 목록. 같은 origin을 여러 서비스군이 공유하면 앞에 적은 서비스군으로 판별한다.
+RAYCAST_ENV_FAMILIES = "web lab admin"
+# 서비스군마다 RAYCAST_ENV_ORIGINS_<이름>을 둔다. <이름>은 대문자로, -는 _로 바꾼다.
+# 값은 "환경=origin" 목록. origin에 경로를 붙이지 않는다. 포트를 적으면 포트까지 같아야 판별한다.
+RAYCAST_ENV_ORIGINS_WEB = "local=https://local.example.com dev=https://dev.example.com stg=https://stg.example.com prod=https://www.example.com"
+RAYCAST_ENV_ORIGINS_LAB = "local=https://local.example.com dev=https://lab-dev.example.com stg=https://stg.example.com prod=https://www.example.com"
+RAYCAST_ENV_ORIGINS_ADMIN = "local=http://localhost:3000 dev=https://admin-dev.example.com prod=https://admin.example.com"
+# 판별 전용 별칭 "host[:port]=서비스군/환경". 환경 전환 목적지로는 쓰지 않는다.
+RAYCAST_ENV_ALIASES = "127.0.0.1:3000=admin/local api-dev.example.com=api/dev"
+# 경로 앞단 로케일 목록. env-switch의 로케일 선택지(kr/ko us/en jp/ja cn/zh-CN int/en) 중 쓰는 것만 적는다.
+RAYCAST_LOCALES = "kr/ko us/en jp/ja"
+# 로케일을 바꾸는 서비스군 목록.
+RAYCAST_LOCALE_FAMILIES = "web"
+# origin을 공유하는 서비스군을 경로 첫 세그먼트로 가르는 규칙 "서비스군:/세그먼트=서비스군".
+RAYCAST_PATH_ROUTES = "web:/lab=lab"
+
+# --- Snippet ---
+# ;;url5 기본 호스트(scheme 없이).
+RAYCAST_QA_HOST = "dev.example.com"
+
+# --- Quicklink 사내 항목 (이름과 URL) ---
+# URL에 Raycast 인자 {argument name="..." options="..."}를 그대로 쓸 수 있다.
+RAYCAST_QL_API_DOCS_NAME = "API Swagger (dev)"
+RAYCAST_QL_API_DOCS_URL = "https://api-dev.example.com/swagger-ui"
+RAYCAST_QL_HINDSIGHT_URL = "https://hindsight.example.com/"
+RAYCAST_QL_STOREFRONT_NAME = "스토어프론트"
+RAYCAST_QL_STOREFRONT_URL = 'https://{argument name="env" options="local, dev, www"}.example.com/{argument name="locale" options="kr/ko, us/en, jp/ja" | raw}'
+RAYCAST_QL_SERVICE_NAME = "Service"
+RAYCAST_QL_SERVICE_URL = 'https://service-{argument name="env" options="local, dev"}.example.com/{argument name="page" options="home, settings"}'
+RAYCAST_QL_ADMIN_NAME = "Admin"
+RAYCAST_QL_ADMIN_URL = 'https://admin-{argument name="env" options="dev, prod"}.example.com/'
+RAYCAST_QL_LAB_NAME = "Lab"
+RAYCAST_QL_LAB_URL = 'https://{argument name="env" options="local, lab-dev"}.example.com/lab'
+RAYCAST_QL_LOGS_NAME = "Logs (dev)"
+RAYCAST_QL_LOGS_URL = "https://logs-dev.example.com/"
+
+[tasks.render]
+description = "quicklinks/snippets 템플릿을 [env] 값으로 렌더링"
+run = "bash scripts/.lib/render-json.sh"

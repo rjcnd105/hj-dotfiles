@@ -74,6 +74,17 @@ let
         ".config/ghostty/ghostty-nix-env.sh"
       ];
 
+  # Raycast도 로그인 직후 자동 실행되어 Script Commands 폴더를 읽는다. 파일별 store 링크는
+  # 같은 이유로 끊길 수 있고, Raycast가 링크된 파일을 목록에 못 올리는 경우도 있다.
+  # scripts 폴더만 repo를 1단계로 가리키게 한다. ~/.config/raycast 자체와 Raycast가 쓰는
+  # ai·extensions·node-compile-cache는 건드리지 않고, 옆의 공개 템플릿은 기존처럼 파일별로 링크한다.
+  # 사내 값이 든 .mise.toml·quicklinks.json·snippets.json은 gitignored라 flake source와 store에 없다.
+  raycastScriptsDir = ".config/raycast/scripts";
+  raycastScriptsDirectLink =
+    pkgs.stdenv.hostPlatform.isDarwin
+    && outOfStoreBasePath != null
+    && builtins.pathExists (storeBasePath + "/${raycastScriptsDir}");
+
   # GitOps 호스트(projectPath == null)는 /etc/nixos 체크아웃 대신 store 링크를 쓴다.
   # Claude/Codex가 런타임에 덮어쓰는 settings.json·config.toml은 읽기 전용 링크에서 뺀다.
   gitopsStorePaths = [
@@ -136,6 +147,8 @@ in
           && !lib.hasPrefix ".pi/" name
           && !lib.hasPrefix ".config/pi/" name
           && name != ".gitignore"
+          && name != raycastScriptsDir
+          && !lib.hasPrefix "${raycastScriptsDir}/" name
         )
         (
           removeAttrs (mkOutOfStoreLinkTree {
@@ -157,5 +170,39 @@ in
         ''
       ) ghosttyDirectLinks
     )
+  );
+
+  # 이미 맞는 링크면 그대로 두고, 실제 폴더는 충돌 없는 백업 이름으로 옮긴 뒤 링크한다.
+  # 실제 폴더에 ln -sfn을 쓰면 폴더 안에 링크가 생기므로 쓰지 않는다.
+  home.activation.linkRaycastScriptsDirect = lib.mkIf raycastScriptsDirectLink (
+    lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      raycastScriptsSrc=${lib.escapeShellArg "${outOfStoreBasePath}/${raycastScriptsDir}"}
+      raycastScriptsDst=${lib.escapeShellArg "${config.home.homeDirectory}/${raycastScriptsDir}"}
+      if [ ! -d "$raycastScriptsSrc" ]; then
+        errorEcho "Raycast scripts source is missing: $raycastScriptsSrc"
+        exit 1
+      elif [ -L "$raycastScriptsDst" ] && [ "$(readlink "$raycastScriptsDst")" = "$raycastScriptsSrc" ]; then
+        verboseEcho "Raycast scripts link is up to date: $raycastScriptsDst"
+      elif [ -L "$raycastScriptsDst" ]; then
+        run ln -sfn "$raycastScriptsSrc" "$raycastScriptsDst"
+      elif [ -d "$raycastScriptsDst" ]; then
+        raycastScriptsBackup="$raycastScriptsDst.pre-nix-backup"
+        if [ -e "$raycastScriptsBackup" ] || [ -L "$raycastScriptsBackup" ]; then
+          raycastScriptsBackup="$raycastScriptsBackup-$(date +%Y%m%d-%H%M%S)"
+        fi
+        if [ -e "$raycastScriptsBackup" ] || [ -L "$raycastScriptsBackup" ]; then
+          errorEcho "Raycast scripts backup path already exists: $raycastScriptsBackup"
+          exit 1
+        fi
+        run mv "$raycastScriptsDst" "$raycastScriptsBackup"
+        run ln -s "$raycastScriptsSrc" "$raycastScriptsDst"
+      elif [ -e "$raycastScriptsDst" ]; then
+        errorEcho "Unexpected non-directory at $raycastScriptsDst; move it away and switch again."
+        exit 1
+      else
+        run mkdir -p "$(dirname "$raycastScriptsDst")"
+        run ln -s "$raycastScriptsSrc" "$raycastScriptsDst"
+      fi
+    ''
   );
 }
