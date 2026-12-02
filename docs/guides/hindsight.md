@@ -6,18 +6,18 @@ Claude Code, Codex, pi, Antigravity가 공유하는 장기 기억 서버다. 용
 
 | 부분 | 위치 | 내용 |
 |---|---|---|
-| 서버 | `systems/homelab/hindsight.nix` | Hindsight API 1.2.1 컨테이너(리랭커 `hs-rerank-1` 내장), 공유 PostgreSQL의 `hindsight` DB(pgvector) |
+| 서버 | `systems/homelab/hindsight.nix` | Hindsight API 1.3.1-slim 컨테이너(`text2date` `hs-date-1` 포함), 외부 Vulkan 리랭커(`KURE-Reranker-nano`), 공유 PostgreSQL의 `hindsight` DB(pgvector) |
 | 임베딩 | 같은 파일 | llama.cpp로 KURE-v3 서빙, 앞단 프록시가 1,024차원으로 절단 |
 | LLM | 같은 파일 | OpenRouter `deepseek/deepseek-v4.1-flash-1017` (retain의 사실 추출, reflect). `HINDSIGHT_API_LLM_EXTRA_BODY`로 fp8 이상 upstream 중 최저가로 라우팅 |
 | 공개 경로 | 같은 파일 | Caddy(loopback) → cloudflared. 인증은 Hindsight API 키 |
 | 백업 | `systems/homelab/backup.nix` | 야간 논리 덤프에 `hindsight` DB 포함 |
-| 클라이언트 | `homes/workspace/hindsight.nix` | `@vectorize-io/hindsight-coding-agents` 0.8.7을 store에 고정, 설정은 sops로 렌더 |
+| 클라이언트 | `homes/workspace/hindsight.nix` | `@vectorize-io/hindsight-coding-agents` 0.9.1을 store에 고정, 설정은 sops로 렌더 |
 
 API 호스트명에는 Cloudflare Access를 걸지 않는다. 코딩 에이전트 클라이언트가 `Authorization: Bearer` 헤더만 보낼 수 있어서다. `/metrics`는 Caddy에서 막는다.
 
-대시보드(Control Plane 1.2.1)는 별도 호스트명 `hindsight-ui.deopjib.cc`로 열고 Beszel과 같은 방식으로 Cloudflare Access(이메일 OTP) 뒤에 둔다. 대시보드 컨테이너가 API 키를 들고 API를 대신 호출하므로, 이 호스트명은 Access 앱 없이 열면 안 된다.
+대시보드(Control Plane 1.3.1)는 별도 호스트명 `hindsight-ui.deopjib.cc`로 열고 Beszel과 같은 방식으로 Cloudflare Access(이메일 OTP) 뒤에 둔다. 대시보드 컨테이너가 API 키를 들고 API를 대신 호출하므로, 이 호스트명은 Access 앱 없이 열면 안 된다.
 
-통합(auto consolidation), 코드베이스 조사, git 이력 시딩, 페이지, mental model은 쓰지 않는다. 에이전트는 세션의 첫 프롬프트에 recall 결과를 한 번 주입받고(결과가 없으면 다섯 번째 프롬프트까지 다시 시도), 응답이 끝날 때마다 그 세션 대화를 retain한다. 같은 세션은 문서 하나로 덮어쓴다.
+실시간 통합(auto consolidation), 코드베이스 조사, git 이력 시딩, 페이지, mental model은 쓰지 않고, observation 통합은 야간 배치(`hindsight-consolidate.timer`, 02:30)로 분리해 돌린다. 에이전트는 세션의 첫 프롬프트에 `world`+`experience` recall 결과(`max_tokens: 1000`, `injectTimeoutMs: 7000`)를 한 번 주입받고(결과가 없으면 다섯 번째 프롬프트까지 다시 시도), 응답이 끝날 때마다 그 세션 대화를 retain한다. 같은 세션은 문서 하나로 덮어쓴다.
 
 ## 기억 정책
 
@@ -31,7 +31,7 @@ bank 이름은 저장소 이름에서 나오고, 저장소 밖에서는 세션�
 - 사실은 입력 언어로 쓰게 되어 있지만 프롬프트 수준 지시라 가끔 영어로 나온다(영어 사실이 섞인 실행이 이전 규칙 45회 중 3회, 지금 규칙 8회). 영어 사실을 겨냥한 한국어 질문 5개에서는 16–19건 중 1–3위로 검색됐다. 강제하려면 `HINDSIGHT_API_LLM_OUTPUT_LANGUAGE`가 있는데 서버 전체에 걸리고 reflect 답 언어도 바꾼다. 지금은 설정하지 않았다.
 - chunk 크기는 12,000자다. 긴 세션은 여러 chunk로 나뉜다(157,000자 세션이 14개). 크게 잡는 이유는 한 조각 안에서 대화가 스스로 고친 내용의 최종 상태를 보게 하려는 것이다.
 - reflect에는 `HINDSIGHT_API_REFLECT_MISSION`으로 물은 것만 기억에서 120단어 안으로, 값은 그대로 인용해 답하게 했다. "짧게"라고만 쓰면 줄지 않는다. 같은 질문에서 출력 1,201토큰·25.7초가 배포 후 362토큰·16.5초가 됐다(2026-11-12, 입력은 약 40,000토큰으로 같다). reflect는 에이전트가 `hindsight_reflect`를 부를 때만 돈다. 문구는 배포 전에 bank override(`PATCH .../config`의 `reflect_mission`)로 시험하고 `DELETE .../config`로 지운다.
-- 클라이언트 recall은 `world`, `experience` 타입을 찾는다. 기본값은 `observation`인데 통합을 꺼 두면 observation이 생기지 않아 자동 주입이 0건이 된다.
+- 클라이언트 recall은 `world`, `experience` 타입(`max_tokens: 1000`)을 찾는다. 야간 배치로 observation이 쌓이더라도 라이브 A/B 실측(2026-12-07)상 `world`+`experience`가 `observation` 대비 35–42% 빠르고(2.4s vs 3.6–4.1s) 동일 Top-1 정확도를 유지하며 당일 기억 지연도 없다.
 - 자동 주입 recall(`budget=low`)은 리랭커 후보를 80개로 제한한다(`HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW`, 기본 300). 리랭커는 CPU에서 후보 1개에 약 44ms가 들어, 사실이 943건인 little-bird-village bank에서는 질의 10개 중 9개가 후보 118–239개를 리랭킹하는 데 3.6–11초를 썼고, 요청 전체로는 10개 중 8개가 8.7–17초로 클라이언트 제한 7초(`injectTimeoutMs`)를 넘겨 주입이 빈손으로 끝났다. 실제 질의 10개의 trace에서 최종 결과 148건이 RRF 순위 몇 위 안에 있었는지 세면 40위 72%, 60위 80%, 80위 88%, 100위 91%, 150위 97%였다(2026-11-13). 80은 후보당 44ms로 계산하면 리랭킹이 약 3.5초인 값이다. 배포 후 같은 질의에서 리랭킹은 2.5–3.3초, 요청 전체는 2.6–7.9초가 됐고(7초 초과 10개 중 8개 → 2개), 클라이언트 자동 주입은 8회 모두 4.0–5.8초에 15–17건을 받았다. 그래도 `inject_recall_failed`가 이어지면 상한을 더 낮추지 말고 `injectTimeoutMs`를 올린다. 리랭킹 밖에서 요청마다 1–8초가 더 걸리는 때가 있기 때문이다. `mid`·`high` recall은 그대로다. `HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING`은 길이순으로 배치를 묶어 패딩을 줄이는 설정이고 점수는 바뀌지 않는다. recall은 LLM을 쓰지 않으므로 `"trace": true`로 단계별 시간을 비용 없이 잴 수 있다.
 - 페이지는 observation에서 만들어지므로 통합이 꺼진 동안에는 내용이 생기지 않는다. 그래서 클라이언트의 턴마다 하는 페이지 조회와 도구 안내 재주입을 `pageRefreshEveryTurns`로 사실상 껐고(0은 기본값 1로 되돌아가 큰 값을 쓴다), 끌 수 없는 세션 시작 안내문에는 `toolGuideExtra`로 "페이지 대신 `hindsight_reflect`"를 덧붙였다.
 
@@ -77,7 +77,9 @@ sops 템플릿의 `restartUnits`에는 이미 있는 유닛만 넣는다. 없는
 | pi | `files/workspace/.config/pi/settings.json`의 `extensions` | extension이 도구를 직접 등록 |
 | Antigravity | `files/workspace/.gemini/config/hooks.json` | `files/workspace/.gemini/config/mcp_config.json`의 `mcpServers.hindsight` |
 
-스킬 `hindsight-coding-agent`는 `files/workspace/.agents/skills`와 `.claude/skills`에서 런타임의 `skill/`로 링크하고, Antigravity용 `~/.gemini/config/skills/hindsight-coding-agent`는 `homes/workspace/hindsight.nix`가 링크한다.
+스킬 `hindsight-coding-agent`는 `homes/workspace/hindsight.nix`가 버전 독립 별칭 `~/.hindsight/skill`로 노출하고, `files/workspace/.agents/skills`·`.claude/skills`의 out-of-store 심링크는 이 별칭만 가리킨다(Antigravity용 `~/.gemini/config/skills/hindsight-coding-agent`도 동일 모듈이 직접 링크한다). 별칭 도입 이전 generation으로 롤백할 때는 두 out-of-store 심링크도 함께 되돌려야 한다.
+
+`hc-team`은 Hindsight에 직접 쓰지 않는다. run 회고(`retro.md`)와 SIM ledger(`.hc-team/sim-ledger.jsonl`)는 로컬 파일이고, 세션을 넘는 교훈은 PO 세션 retain으로만 들어간다.
 
 Claude Code의 사용자 범위 MCP는 저장소 밖 `~/.claude.json`에 있어 새 머신에서는 한 번 등록한다.
 
@@ -92,7 +94,7 @@ claude mcp add --scope user hindsight \
 
 클라이언트 버전을 올릴 때는 `homes/workspace/hindsight.nix`의 `version`과 `hash`를 함께 바꾼다. `autoUpdate`는 꺼 두었으므로 클라이언트가 스스로 갱신하지 않는다.
 
-클라이언트에는 patch가 하나 있다(`homes/workspace/hindsight-pi-custom-turn.patch`). 0.8.7의 pi extension은 `before_agent_start`에서 사용자 prompt만 읽는다. pi-intercom 메시지처럼 custom message로 시작한 턴은 prompt가 없어서 도구 안내와 recall 주입이 모두 빠지고 `diag.jsonl`에 `inject_empty`만 남았다. patch는 그런 턴에서 메시지 본문(`details.bodyText`, 없으면 `content`)을 질의로 쓴다. recall 질의는 앞에서 500토큰(한글 약 166자)만 쓰이므로 발신자 머리말이 붙은 `content`보다 본문을 먼저 본다. 버전을 올려 patch가 적용되지 않으면 빌드가 실패한다. upstream이 고쳤으면 patch를 지운다. pi는 extension을 시작할 때 읽으므로 switch 뒤에 pi 세션을 다시 시작해야 반영된다.
+클라이언트에는 patch가 하나 있다(`homes/workspace/hindsight-pi-custom-turn.patch`). 0.9.1의 pi extension은 `before_agent_start`에서 사용자 prompt만 읽는다. pi-intercom 메시지처럼 custom message로 시작한 턴은 prompt가 없어서 도구 안내와 recall 주입이 모두 빠지고 `diag.jsonl`에 `inject_empty`만 남았다. patch는 그런 턴에서 메시지 본문(`details.bodyText`, 없으면 `content`)을 질의로 쓴다. recall 질의는 앞에서 500토큰(한글 약 166자)만 쓰이므로 발신자 머리말이 붙은 `content`보다 본문을 먼저 본다. 버전을 올려 patch가 적용되지 않으면 빌드가 실패한다. upstream이 고쳤으면 patch를 지운다. pi는 extension을 시작할 때 읽으므로 switch 뒤에 pi 세션을 다시 시작해야 반영된다.
 
 `toolGuideExtra`에는 reflect 비용도 적었다. `hindsight_reflect`는 한 번에 입력 약 40,000토큰짜리 유료 LLM 호출이고, budget을 `low`로 낮춰도 줄지 않는다(little-bird-village bank, 같은 질문에서 `low` 39,237 / `high` 33,082 토큰, 2026-11-13). 그래서 `reflectBudget`은 건드리지 않고 호출 횟수를 줄이는 쪽으로 안내한다.
 

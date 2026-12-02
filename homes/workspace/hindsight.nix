@@ -4,7 +4,7 @@
 # 모두 ~/.hindsight/coding-agents/dist/* 를 가리킨다. 절차는 docs/guides/hindsight.md.
 { config, pkgs, ... }:
 let
-  version = "0.8.7";
+  version = "0.9.1";
   # npm tarball에 번들된 dist만 쓴다(의존성 없음). 버전을 올릴 때 hash도 같이 바꾼다.
   # pi extension은 사용자 prompt만 읽어서 intercom 등 custom message로 시작한 턴에는
   # 주입이 비어 있었다. patch는 그 턴의 본문을 대신 읽게 한다. 버전을 올려 patch가
@@ -13,7 +13,7 @@ let
     name = "hindsight-coding-agents-${version}";
     src = pkgs.fetchzip {
       url = "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-${version}.tgz";
-      hash = "sha256-SEenIfAcyubDbsXLG8MzqCx84B1e1WZ/Nb9DrP10s8o=";
+      hash = "sha256-jW5XsWAiIcUckEw0PVrs1ESEDOENQjjLCklM9L5PyRE=";
     };
     patches = [ ./hindsight-pi-custom-turn.patch ];
   };
@@ -22,9 +22,12 @@ in
   # 런타임은 store에 고정한다. autoUpdate가 꺼져 있으면 클라이언트는 이 디렉터리에 쓰지 않는다.
   home.file = {
     ".hindsight/coding-agents".source = client;
+    # 버전 독립 스킬 별칭: out-of-store 심링크(.agents/skills, .claude/skills)가
+    # 패키지 내부 디렉터리 구조 변경이나 롤백 경계에 흔들리지 않도록 이 경로만 가리킨다.
+    ".hindsight/skill".source = "${client}/skill/hindsight-coding-agent";
     # Antigravity 전역 스킬 디렉터리(~/.gemini/config/skills)에는 외부 링크(ego-browser 등)가
     # 공존하므로 디렉터리 전체가 아니라 hindsight-coding-agent만 링크한다.
-    ".gemini/config/skills/hindsight-coding-agent".source = "${client}/skill";
+    ".gemini/config/skills/hindsight-coding-agent".source = "${client}/skill/hindsight-coding-agent";
   };
 
   sops.secrets.HINDSIGHT_API_KEY.mode = "600";
@@ -44,17 +47,35 @@ in
         "${config.home.homeDirectory}/work/gm/gentle-renewal" = "gentle-renewal";
         "${config.home.homeDirectory}/work/gm/gentle-renewal-2" = "gentle-renewal";
         "${config.home.homeDirectory}/study_ex/my-backend/deopjib" = "deopjib";
+        # 이미 185건이 축적된 기존 뱅크(`coding-agent::hj-agent-tools`)에 고정해
+        # 뱅크 분열 없이 모든 서브디렉터리·복제본을 동일 뱅크로 유지한다.
+        "${config.home.homeDirectory}/study/hj-agent-tools" = "coding-agent::hj-agent-tools";
       };
       # Codex 앱의 프로젝트 없는 대화와 자동화는 `~/Documents/Codex/<날짜>/<이름>`에서 떠서
-      # 이름마다 bank를 만든다. 저장소가 아니므로 기억을 끈다.
-      paths."${config.home.homeDirectory}/Documents/Codex".disabled = true;
+      # 이름마다 bank를 만든다. hc-team worktree와 /tmp·/var/folders 테스트 디렉터리도
+      # 불필요한 임시 bank를 만들지 않도록 기억을 끈다.
+      paths = {
+        "${config.home.homeDirectory}/Documents/Codex".disabled = true;
+        "${config.home.homeDirectory}/.local/state/hc-team/runs".disabled = true;
+        "/tmp".disabled = true;
+        "/private/tmp".disabled = true;
+        "/var/folders".disabled = true;
+        "/private/var/folders".disabled = true;
+      };
       # 최소 구성: 세션 첫 프롬프트에 recall 결과를 한 번 주입하고, LLM을 쓰는 부가 기능은 끈다.
       autoInject = "recall";
-      # 기본 recall은 observation만 찾는데, 서버에서 통합을 꺼 두어 observation이 생기지 않는다.
-      recallOptions.types = [
-        "world"
-        "experience"
-      ];
+      # 대형 뱅크(little-bird-village 4.0~5.8s)와 중형 뱅크(hj-agent-tools 2.3~2.8s) 실측을 모두 커버한다.
+      injectTimeoutMs = 7000;
+      # 야간 배치 통합으로 observation도 생성되지만, 라이브 A/B 실측상 world+experience가
+      # 동일 Top-1 결과를 2.4s(vs observation 3.6~4.1s)에 반환하고 당일 기억 지연도 없다.
+      recallOptions = {
+        types = [
+          "world"
+          "experience"
+        ];
+        budget = "low";
+        max_tokens = 1000;
+      };
       autoSeed = false;
       codebaseSurvey = false;
       pageTriggerType = "manual";

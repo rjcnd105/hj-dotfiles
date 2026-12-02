@@ -17,10 +17,10 @@ let
   dashboardPort = 18097;
   rerankerPort = 18098;
 
-  hindsightVersion = "1.3.0";
-  # slim 전환은 1.3.0 안정화 검증 후 별도 단계로 분리한다.
-  image = "ghcr.io/vectorize-io/hindsight-api:${hindsightVersion}@sha256:c054765e9196fb1fe63497be06bcb55256c9024cc9314f951dc59858985ab242";
-  dashboardImage = "ghcr.io/vectorize-io/hindsight-control-plane:${hindsightVersion}@sha256:df58ce2597e837f359684cfe0e004aaa93bbb89983f1f1b8bd2cab881b457554";
+  hindsightVersion = "1.3.1";
+  # 임베딩·리랭커·LLM 모두 외부 프로세스/API로 분리되어 있어 slim 이미지로 충분하다(1.88GB → 493MB, text2date 포함).
+  image = "ghcr.io/vectorize-io/hindsight-api:${hindsightVersion}-slim@sha256:a17b3b74d1daef8f74c09ec6b1e4a99b6b671106d7f296e06946982888972c93";
+  dashboardImage = "ghcr.io/vectorize-io/hindsight-control-plane:${hindsightVersion}@sha256:f3ebcf07073f7e18345907b8ee0776066f05ae46b40f01af3568fe0db217532c";
 
   # KURE-v3는 2,048차원 Matryoshka 모델이다. 1,024차원으로 잘라 쓴다(docs/adr/0001).
   # 차원을 바꾸면 저장된 벡터를 전부 다시 임베딩해야 한다.

@@ -1,6 +1,6 @@
 --- a/dist/pi.js
 +++ b/dist/pi.js
-@@ -19104,6 +19104,15 @@
+@@ -19921,6 +19921,15 @@
      }
    };
  }
@@ -16,7 +16,7 @@
  function createPiHooks(core, harness, sessionStart) {
    let sessionStartAwaited = false;
    return {
-@@ -19112,7 +19121,7 @@
+@@ -19929,7 +19938,7 @@
          sessionStartAwaited = true;
          await sessionStart;
        }
