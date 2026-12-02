@@ -140,14 +140,8 @@ version = "latest"
 [tools."npm:yaml-language-server"]
 version = "latest"
 
-[tools."npm:@earendil-works/pi-coding-agent"]
-version = "latest"
-# Pi needs zstd from Node >= 22.19. Bind its launchers to Node 26 so repos that
-# pin an older Node still run Pi (needs the default embedded aube installer).
-node = "26"
-
-# Pi compiled ahead of time (third-party fork, same Pi version). Shares ~/.pi/agent with
-# `pi`, so settings, packages and sessions are common. Options follow upstream's mise guide:
+# Pi compiled ahead of time (third-party fork, same Pi version). Uses Pi's ~/.pi/agent
+# (homes/workspace/pi.nix). Options follow upstream's mise guide:
 # https://pi-bolt.opensec.in/docs/installation.html
 [tools."github:opensec-git/Pi-Bolt"]
 version = "latest"
@@ -155,6 +149,9 @@ version_prefix = "bolt-v"
 asset_pattern = "pi-bolt-darwin-arm64.tar.gz"
 rename_exe = { pi = "pi-bolt" }
 filter_bins = "pi-bolt"
+# `pi` runs Pi-Bolt, also for hc-team presets that exec `pi` from ~/.local/bin without a shell.
+# Link the binary, not the shim: a shim picks its tool from the name it was called by.
+postinstall = { run = 'mkdir -p "$HOME/.local/bin" && ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/github-opensec-git-pi-bolt/latest/pi-bolt" "$HOME/.local/bin/pi"', when = "always" }
 
 [tools."npm:bash-language-server"]
 version = "latest"
