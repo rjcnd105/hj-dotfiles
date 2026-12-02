@@ -12,13 +12,16 @@
 - 저장소 작업 전 `jj root >/dev/null 2>&1`로 `VCS_KIND`를 먼저 판별한다(성공 시 `jj`, 아니면 `git`).
 - Bitbucket PR 생성·조회는 브라우저나 Bitbucket API를 직접 치지 말고 `simple-pr` CLI를 사용한다(GitHub는 `gh`).
 
-## 3. 팀 협업 (`hc-team`, `hc`)
-- 다른 role·parent 보고는 `hc-team send <role|parent> "<summary>" --kind <handoff|result|review|blocked|ask>`를 사용한다.
-- 다른 터미널 출력 확인은 `hc ls` 후 `hc read <addr>`를 사용한다.
+## 3. 팀 협업 (`hc-team`, `hc`, `hc-team` MCP)
+- **무인터럽트 진행 보고(기본)**: 단순 상태·진행 보고는 PTY를 깨우지 않는 `hc-team report "<summary>" --slice <S#> --run <runId>`(또는 MCP `team_report`)를 사용한다.
+- **상태 조회**: `events.jsonl`을 직접 파싱하지 말고 O(1) 보드 `hc-team board <runId> --json`(또는 MCP `team_board`)·`hc-team inbox --run <runId>`를 사용한다.
+- **공유 자원/파일 예약(충돌 방지)**: 공용 Cargo 빌드·테스트나 파일 편집 전에는 `hc-team lease acquire cargo:workspace --kind resource --ttl 180 --run <runId>`(또는 MCP `team_lease`)로 예약하고 끝나면 `lease release`한다.
+- **행동이 필요한 메시지/판정**: `hc-team send <role|parent> "<summary>" --kind <handoff|result|review|blocked|ask>`(또는 MCP `team_send`)를 사용한다. 다른 터미널 출력 확인은 `hc ls` 후 `hc read <addr>`를 사용한다.
 
 ## 4. 기존 프로젝트 메모리 · 시행착오 재사용
-- 하네스에 `hindsight` MCP(`hindsight_list_pages`, `hindsight_search_pages`)나 프로젝트 `docs/agent-presets/<preset>/` 오버레이가 있으면 명령을 추측하기 전에 먼저 조회한다.
-- 새로 알아낸 작동 명령·주의점은 최종 `hc-team send --kind result` 요약에 1줄로 남겨 다음 런이 같은 시행착오를 반복하지 않게 한다.
+- **현재 런 사실·제약·waiver 조회**: `hc-team board <runId> --json`(또는 MCP `team_board`)의 `facts`/`waivers`와 프로젝트 `docs/agent-presets/<preset>/` 오버레이를 먼저 확인한다.
+- **장기 메모리(Hindsight)**: 이 환경의 Hindsight는 `no-pages` 모드이므로 `hindsight_list_pages`·`hindsight_search_pages`는 호출하지 않는다. 과거 실패 원인·아키텍처 결정이 필요할 때만 `hindsight_reflect(query)`를 1회성 집중 질의로 호출하고, 마일스톤 종료 시 정제된 결정·교훈만 `hc-team meta-retro <runId>` / `hindsight_ingest_document`로 저장한다.
+- 새로 알아낸 작동 명령·주의점은 `hc-team fact add` 또는 최종 `hc-team report`/`send --kind result` 요약에 1줄로 남겨 다음 런이 같은 시행착오를 반복하지 않게 한다.
 
 ## 5. 리서치 수집 (`last30`, keyless HTTP API)  확인: 2026-11-27
 - **원칙**: 수집 출력은 화면이 아니라 파일로 받는다(`last30 … -o <file>`, `curl -o <file>`, `> <file>`). 화면에는 건수와 소스 상태만 찍는다. 여러 요청은 `&`와 `wait`로 병렬 실행한다(GNU `parallel` 없음).

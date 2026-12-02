@@ -3,5 +3,6 @@
 .history/
 .mise.toml
 .mise.local.toml
+.codegraph/
 
 **/.claude/settings.local.json

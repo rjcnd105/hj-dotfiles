@@ -1,6 +1,5 @@
 {
   "env": {
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "CLAUDE_CODE_SHELL": "/run/current-system/sw/bin/bash",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-5"
@@ -105,7 +104,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "fable",
   "fallbackModel": [
     "claude-sonnet-5-5"
   ],
@@ -224,11 +223,11 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "xhigh",
-      "autoCompactWindow": 500000
+      "autoCompactWindow": 400000
     },
     "claude-fable-5-2": {
       "effortLevel": "high",
-      "autoCompactWindow": 500000
+      "autoCompactWindow": 400000
     }
   },
   "askUserQuestionTimeout": "never",

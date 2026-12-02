@@ -12,6 +12,8 @@
     ./sops.nix
     ./pi.nix
     ./hindsight.nix
+    ./hc-teamd.nix
+    ./rust-accel.nix
     ./iphone-control.nix
     ./worktrunk.nix
     ../../sharedHome/cli

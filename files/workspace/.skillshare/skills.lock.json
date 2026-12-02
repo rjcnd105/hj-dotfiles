@@ -3,8 +3,8 @@
   "skills": {
     "agent-desktop": {
       "source": "github.com/vercel-labs/agent-desktop/skills/agent-desktop",
-      "commit": "e3d65c25fd9a5271b6cbc0c98b7761a4815377c0",
-      "tree_hash": "b509439767dfc7cb042a658b69bb21147bc3cfcc"
+      "commit": "ae0ebde7055adf08990b02e92cbd47dddf2c56ef",
+      "tree_hash": "ce703da2cd7b4a83054ee631d26528ae8bb8a29b"
     },
     "architect": {
       "source": "github.com/backnotprop/pstack/skills/architect",
@@ -38,8 +38,8 @@
     },
     "claude-api": {
       "source": "github.com/anthropics/skills/skills/claude-api",
-      "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
-      "tree_hash": "523da4b0c36e7e79fcbf9e81e748e374efa3a6c1"
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "tree_hash": "6a34dfbe486f8b9479e8690aceb156f09cb95336"
     },
     "correct": {
       "source": "github.com/backnotprop/pstack/skills/correct",
@@ -58,8 +58,8 @@
     },
     "diagram-design": {
       "source": "github.com/cathrynlavery/diagram-design/skills/diagram-design",
-      "commit": "c2ca51da4add9bb0ab0e4f3acecb96567cfb93b2",
-      "tree_hash": "789c3c226d7591587ce272a2715b60f28f1e0f8b"
+      "commit": "8a6398c954b61fd98e0a7cfbd4f384ec10e1b7d6",
+      "tree_hash": "45eb5f65eac61c65ca28af4eff26e36f863562df"
     },
     "domain-modeling": {
       "source": "github.com/mattpocock/skills/skills/engineering/domain-modeling",
@@ -103,18 +103,18 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "273ef5a525178f5314645075827570258d5865a2",
-      "tree_hash": "a31985688895e55eb4fc8ff0e6e6a6fe19949455"
+      "commit": "eafdff53b0373a23b24af5c79ea53170d60a6114",
+      "tree_hash": "d3a31ba8561219be23c90addb29efbf4ce3d5f89"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "273ef5a525178f5314645075827570258d5865a2",
-      "tree_hash": "fd67da0b16729ffa8f1ab59873b95c35b18570e7"
+      "commit": "eafdff53b0373a23b24af5c79ea53170d60a6114",
+      "tree_hash": "c4a8abdf34288ba63fc532761e7af15fc0b3eb68"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",
-      "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
-      "tree_hash": "36c5ff182a62d97203b7af84ace031a5b9ea02d6"
+      "commit": "eafdff53b0373a23b24af5c79ea53170d60a6114",
+      "tree_hash": "a15870952d79c0ff9e74d18809aa07cbc576a66d"
     },
     "in-your-own-words": {
       "source": "github.com/backnotprop/pstack/skills/in-your-own-words",
@@ -172,8 +172,8 @@
     },
     "media-use": {
       "source": "github.com/heygen-com/hyperframes/skills/media-use",
-      "commit": "c33999100a1c7545589cb53bc86cce5498e1dcc1",
-      "tree_hash": "4770ec414013c723c459ee06689c5ee06ff07dfb"
+      "commit": "eafdff53b0373a23b24af5c79ea53170d60a6114",
+      "tree_hash": "b7a84250d20477791bb0e7f757176c72380a8f3a"
     },
     "modern-react-guidance": {
       "source": "github.com/adhhamdev/modern-react-guidance",
@@ -349,6 +349,11 @@
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "e8fe87830549379a4ea06d0cea8634d3c10b1168"
     },
+    "reframe": {
+      "source": "github.com/backnotprop/pstack/skills/reframe",
+      "commit": "940b566aa2e4443507342e225640a2c7bc4f0377",
+      "tree_hash": "cb2ff404aeb6ca55214da24cc4f2b0c28d805c73"
+    },
     "remotion-to-hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/remotion-to-hyperframes",
       "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
@@ -376,8 +381,8 @@
     },
     "slideshow": {
       "source": "github.com/heygen-com/hyperframes/skills/slideshow",
-      "commit": "b975bbed4badcccd084718430dcf6bd67796f8ea",
-      "tree_hash": "ed9c0b1adc98f77732c649595c18b92456a91e84"
+      "commit": "eafdff53b0373a23b24af5c79ea53170d60a6114",
+      "tree_hash": "113f8ad097bded6442e40e471ea90d40c122f348"
     },
     "statechart": {
       "source": "github.com/backnotprop/pstack/skills/statechart",

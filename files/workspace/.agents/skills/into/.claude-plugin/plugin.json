@@ -1,0 +1,5 @@
+{
+  "name": "into",
+  "version": "0.1.0",
+  "description": "Tab completion for /into arguments: the formats in formats/ and the depth levels."
+}

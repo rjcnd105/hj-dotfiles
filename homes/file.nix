@@ -97,7 +97,6 @@ let
     ".claude/agents"
     ".claude/hooks"
     ".claude/rules/claude-harness.md"
-    ".claude/rules/pstack-models.md"
     ".claude/skills"
     ".agents/pstack-models.md"
     ".agents/skills"

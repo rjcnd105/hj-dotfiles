@@ -14,5 +14,19 @@
         "timeout": 30
       }
     ]
+  },
+  "protected-push-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$HOME/.claude/hooks/ask-protected-push.sh\" --antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

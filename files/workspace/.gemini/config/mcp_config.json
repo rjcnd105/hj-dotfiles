@@ -1,5 +1,12 @@
 {
 	"mcpServers": {
+		"codegraph": {
+			"command": "/Users/hj/.local/bin/codegraph",
+			"args": [
+				"serve",
+				"--mcp"
+			]
+		},
 		"godot-ai": {
 			"command": "/Users/hj/.local/share/mise/installs/uv/latest/uv-aarch64-apple-darwin/uvx",
 			"args": [

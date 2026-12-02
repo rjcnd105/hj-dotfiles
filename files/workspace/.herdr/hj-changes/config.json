@@ -1,7 +1,7 @@
 {
   "pollMs": 10000,
-  "maxWorktrees": 8,
-  "statusJobs": 4,
+  "maxWorktrees": 12,
+  "statusJobs": 12,
   "claudeDir": null,
   "menuMod": "hj-menu"
 }

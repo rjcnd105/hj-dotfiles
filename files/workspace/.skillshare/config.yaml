@@ -17,6 +17,7 @@ targets:
   - name: cursor
     skills:
       enabled: false
+
 skills:
   - name: architect
     source: github.com/backnotprop/pstack/skills/architect
@@ -272,6 +273,10 @@ skills:
   - name: iphone-control
     source: github.com/Derrors/iphone-control/skills/iphone-control
     branch: main
+  - name: reframe
+    source: github.com/backnotprop/pstack/skills/reframe
+    branch: main
+
 # .skillshare/extras/agent-guide/AGENTS.md is the harness-agnostic shared core.
 # Each agent keeps its own rules separately: Claude uses .claude/rules/*.md,
 # Pi uses .config/pi/APPEND_SYSTEM.md, and Codex / Antigravity / Cursor keep
@@ -296,6 +301,7 @@ extras:
       - path: .gemini
         mode: append
         as: AGENTS.md
+
 mcp:
   servers:
     codegraph:
@@ -324,9 +330,23 @@ mcp:
       piOptions:
         description: Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)
         exposure: codemode
+    hc-team:
+      command: hc-team
+      args:
+        - mcp
+      targets:
+        - claude
+        - codex
+        - cursor
+        - pi
+      piOptions:
+        description: Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hc-team squads
+        exposure: codemode
+
 ignore:
   - .DS_Store
   - .git/
   - __pycache__/
+
 audit:
   block_threshold: CRITICAL

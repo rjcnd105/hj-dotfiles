@@ -9,6 +9,14 @@
       "description": "Symbol graph and verbatim source for repos that have a .codegraph/ index",
       "exposure": "codemode"
     },
+    "hc-team": {
+      "args": [
+        "mcp"
+      ],
+      "command": "hc-team",
+      "description": "Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hc-team squads",
+      "exposure": "codemode"
+    },
     "iphone": {
       "args": [
         "mcp",
