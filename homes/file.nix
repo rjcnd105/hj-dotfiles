@@ -127,6 +127,15 @@ let
           force = true;
         })
         (lib.filterAttrs (_dst: src: builtins.pathExists (storeBasePath + "/${src}")) gitopsStoreAliases);
+
+  parentDirsOf =
+    relPath:
+    let
+      dirParts = lib.init (lib.splitString "/" relPath);
+    in
+    lib.genList (i: lib.concatStringsSep "/" (lib.take (i + 1) dirParts)) (builtins.length dirParts);
+
+  gitopsParentDirs = lib.unique (lib.concatMap parentDirsOf (builtins.attrNames mkGitopsStoreFiles));
 in
 {
   home.preferXdgDirectories = true;
@@ -156,6 +165,32 @@ in
             outOfStoreLinkPath = outOfStoreBasePath;
           }) ghosttyDirectLinks
         );
+
+  # 디렉터리 통째 링크(.claude/rules, .agents 등)를 내부 파일 개별 링크로 바꿀 때
+  # Home Manager의 cleanup은 새 세대에 같은 이름의 디렉터리가 있으면 옛 심볼릭 링크를 지우지 않는다.
+  # 옛 세대가 GC된 뒤에는 깨진 심볼릭 링크가 남아 linkGeneration의 mkdir/ln이 실패하므로
+  # GitOps 파일의 상위 디렉터리 자리에 남아 있는 Home Manager 심볼릭 링크만 먼저 치운다.
+  home.activation.pruneStaleGitopsDirLinks =
+    lib.mkIf (outOfStoreBasePath == null && gitopsParentDirs != [ ])
+      (
+        lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+          hmStoreRoot="$(readlink -e ${lib.escapeShellArg builtins.storeDir} || printf '%s' ${lib.escapeShellArg builtins.storeDir})"
+          hmStoreFilesPattern="$hmStoreRoot/*-home-manager-files/*"
+          homeDir=${lib.escapeShellArg config.home.homeDirectory}
+          for relDir in ${lib.concatMapStringsSep " " lib.escapeShellArg gitopsParentDirs}; do
+            targetDir="$homeDir/$relDir"
+            if [ -L "$targetDir" ]; then
+              linkTarget="$(readlink "$targetDir" || true)"
+              case "$linkTarget" in
+                $hmStoreFilesPattern)
+                  verboseEcho "Removing stale Home Manager directory symlink: $targetDir -> $linkTarget"
+                  run rm "$targetDir"
+                  ;;
+              esac
+            fi
+          done
+        ''
+      );
 
   home.activation.linkGhosttyDirect = lib.mkIf (ghosttyDirectLinks != [ ]) (
     lib.hm.dag.entryAfter [ "linkGeneration" ] (
