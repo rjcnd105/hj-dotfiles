@@ -11,11 +11,8 @@ Pi는 agent 디렉터리에서 컨텍스트 파일을 하나 읽고, 작업 디�
 | 구성 | 버전 | 용도 |
 |---|---|---|
 | Pi CLI | mise `latest` (2026-10-07 기준 1.0.4) | OpenAI 구독과 OpenRouter 모델 실행, 내장 MCP로 CodeGraph 연결 |
-| [pi-subagents](https://github.com/nicobailon/pi-subagents) | git main (2026-10-02, Pi 1.0 수정 #2634 포함, npm 릴리스 전) | Terra 6.1/max의 독립된 작업 문맥과 결과 회수 |
 | [pi-vcc](https://github.com/sting8k/pi-vcc) | 0.8.0 | 모델 호출 없는 세션 압축과 현재 세션 원문 재검색 |
-| [pi-ask-user](https://github.com/edlsh/pi-ask-user) | 0.15.1 | 결정이 필요할 때 선택지·다중 선택·자유 입력으로 사용자에게 묻는 `ask_user` 도구 |
-| pi-intercom | 고정하지 않음 (2026-10-07 기준 0.16.1) | Pi 세션 간 1:1 메시지, pi-subagents 하위 에이전트의 `contact_supervisor` |
-| [pi-goal](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-goal) | 고정하지 않음 (2026-10-29 기준 0.54.13) | `/goal <목표>`로 완료·차단·대기 판정까지 자동으로 이어 가는 목표 모드 |
+| pi-intercom | 고정하지 않음 (2026-10-07 기준 0.16.1) | Pi 세션 간 1:1 메시지 |
 | 로컬 `analyze-sessions` 스킬 | 저장소 관리 | Pi 세션의 비용·반복 요청·과거 대화를 읽기 전용 분석 |
 
 `analyze-sessions`는 [amosblomqvist/pi-config의 `f82da56`](https://github.com/amosblomqvist/pi-config/tree/f82da563ab05d66729492d64c7ed4e96db3663f3)를 바탕으로 이 설정에 맞췄다. 원본은 `files/workspace/.config/pi/skills/analyze-sessions/`이며 Home Manager가 Pi의 스킬 디렉터리에 연결한다. npm 패키지나 전역 공유 스킬을 추가하지 않는다. 사용법은 [작업 가이드](pi-agent-workflows.md#pi-세션-분석)에서 확인한다.
@@ -52,7 +49,7 @@ ps-frontend-admin처럼 Node 22.14를 고정한 저장소에서는 PATH의 `node
 
 ## 작업 방식
 
-기본 대화는 `openai/gpt-6.2-sol`/`xhigh`이고, 기본 대화가 계획·구현·검증을 직접 맡는다. 병렬로 나눌 수 있는 독립 작업, 메인 문맥을 채울 긴 기계적 처리, 사용자·프로젝트·스킬의 명시 요청이 있을 때만 하위 에이전트에 맡긴다. `pi-subagents`의 기본 모델과 내장 역할은 `openai/gpt-6.1-terra`/max다. 부모가 범위와 파일 소유권을 명시해 작업을 맡기고, 결과를 기다려 검토한 뒤 보고한다. 한 번에 하나의 상위 하위 에이전트 작업 흐름을 실행한다. 확장의 동시 실행 한도 2는 각 흐름 안에 적용된다. 위임을 강제하지 않는 근거는 [2026-10-07 하네스 비교](pi-agent-validation.md#위임-강제-제거-2026-10-07)에 있다.
+기본 대화는 `openai/gpt-6.2-sol`/`xhigh`이고, 기본 대화가 계획·구현·검증을 직접 맡는다. `pi-subagents`는 2026-12-08에 뺐다. 확장 하나로 시작 시간이 0.3~0.5초 늘었고, Pi 안에서 하위 에이전트를 띄우는 도구는 이제 없다.
 
 ## 확인 기록 (2026-10-29)
 
@@ -75,7 +72,5 @@ ps-frontend-admin에서 `mise exec -- node --version`은 v22.14.0을 유지하�
 현재 Mac에서 Pi 0.87.1과 다섯 확장 패키지의 시작 및 RPC 명령 로드를 확인했다. 현재 도구 목록에서 이전 웹 도구가 빠지고 `enable_interactive_shell`만 먼저 활성화되는 것을 확인했다. ego-browser로 페이지 열기·제목 확인·종료가 통과했다. 최초 구성에서는 OpenRouter Qwen 응답과 Jev 연결도 확인했다. Flake 검사와 Home Manager 평가가 통과했다. 전체 시스템 switch와 Pi의 OpenAI 구독 `/login`은 아직 확인하지 않았다. 작업별 관찰과 실패·재검사는 [검증 기록](pi-agent-validation.md)에 남겼다.
 
 `pi-interactive-shell@0.17.0`은 별도 임시 디렉터리의 Pi SDK 세션에서 `interactive_shell` 도구와 `/spawn`, `/attach`, `/dismiss` 명령 등록을 확인했다. macOS PTY에 `PI_PTY_OK`를 입력하자 `READY`, `ACK:PI_PTY_OK`가 돌아왔다. 이 검사는 모델 호출 없이 수행했다. 패키지의 선택적 Jev 의미 분석은 기본값이 꺼져 있으며, 환경에 `TYPESAFE_API_KEY`가 있다는 이유만으로 켜지지 않는다. Pi TUI 화면에서 사용자가 직접 입력을 인계받는 흐름은 별도로 확인하지 않았다.
-
-현재 `pi-subagents@0.73.1`의 `undici@8.10.0`에 moderate `GHSA-3wwx-pv8p-q78v` npm audit 경고가 있다. 상위 패키지 버전을 갱신할 때 다시 확인해야 한다. `npm audit fix --force`는 하위 버전으로 되돌리는 제안이어서 적용하지 않았다.
 
 설정 원본: [Pi 0.87.1 설정](https://github.com/earendil-works/pi/blob/v0.87.1/packages/coding-agent/docs/settings.md), [pi-subagents 설정](https://github.com/nicobailon/pi-subagents/blob/v0.73.1/docs/configuration.md), [MCP adapter 설정](https://github.com/nicobailon/pi-mcp-adapter/blob/v3.2.0/README.md), [pi-interactive-shell 0.17.0](https://github.com/nicobailon/pi-interactive-shell/tree/v0.17.0).

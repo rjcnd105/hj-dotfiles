@@ -23,77 +23,14 @@
     "openai-codex/gpt-6.2-astra"
   ],
   "packages": [
-    "git:github.com/nicobailon/pi-subagents",
     "npm:@sting8k/pi-vcc",
-    "npm:pi-ask-user",
     "npm:pi-intercom",
-    "npm:@narumitw/pi-goal",
     "npm:pi-openai-fast-mode",
     "git:github.com/rjcnd105/hj-agent-tools"
   ],
   "extensions": [
     "/Users/hj/.hindsight/coding-agents/dist/pi.js"
   ],
-  "subagents": {
-    "defaultModel": "openai/gpt-6.1-terra",
-    "defaultThinking": "max",
-    "defaultExtensions": [],
-    "defaultSubagentOnlyExtensions": [],
-    "watchdog": {
-      "enabled": true,
-      "main": {
-        "model": "openrouter/deepseek/deepseek-v4.1-flash",
-        "thinking": "off"
-      },
-      "cadence": {
-        "everyNTools": null
-      }
-    },
-    "agentOverrides": {
-      "scout": {
-        "thinking": "max",
-        "inheritGlobalContext": true
-      },
-      "researcher": {
-        "thinking": "max",
-        "inheritGlobalContext": true,
-        "inheritSkills": true,
-        "tools": [
-          "read",
-          "bash",
-          "write"
-        ],
-        "systemPrompt": "Research the assigned question with the ego-browser skill. Read ~/.agents/skills/ego-browser/SKILL.md before browsing, then use ego-browser through bash. Verify material claims on original sources; distinguish evidence from inference, cite source URLs, and report contradictions and gaps. Write the concise brief to the runtime-specified output path and return a summary."
-      },
-      "evidence-auditor": {
-        "thinking": "max",
-        "inheritGlobalContext": true,
-        "inheritSkills": true,
-        "tools": [
-          "read",
-          "bash"
-        ],
-        "systemPrompt": "Independently audit decision-critical claims with the ego-browser skill. Read ~/.agents/skills/ego-browser/SKILL.md before browsing, then use ego-browser through bash to inspect cited original sources. Mark each claim supported, contradicted, unclear, or missing evidence; report source-quality concerns, contradictions, and effect on the conclusion."
-      },
-      "worker": {
-        "thinking": "max",
-        "inheritGlobalContext": true,
-        "inheritSkills": true
-      },
-      "reviewer": {
-        "thinking": "max",
-        "inheritGlobalContext": true
-      },
-      "oracle": {
-        "thinking": "max",
-        "inheritGlobalContext": true
-      },
-      "delegate": {
-        "thinking": "max",
-        "inheritGlobalContext": true
-      }
-    }
-  },
   "lastChangelogVersion": "1.7.0",
   "theme": "dark",
   "skills": [
@@ -110,8 +47,6 @@
   ],
   "deviceId": "df451236-3396-4dfc-8308-482aa2450a0b",
   "extensionChangelogVersions": {
-    "{\"source\":\"git:github.com/nicobailon/pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:@sting8k/pi-vcc\",\"scope\":\"user\"}": "0.13.0",
-    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.55.12"
+    "{\"source\":\"npm:@sting8k/pi-vcc\",\"scope\":\"user\"}": "0.13.0"
   }
 }
