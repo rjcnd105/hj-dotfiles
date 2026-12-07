@@ -1,19 +1,18 @@
 {
   "mcpServers": {
-    "codegraph": {
-      "args": [
-        "serve",
-        "--mcp"
-      ],
-      "command": "codegraph",
-      "type": "stdio"
-    },
     "iphone": {
       "args": [
         "mcp",
         "--local"
       ],
       "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+      "type": "stdio"
+    },
+    "hc-team": {
+      "args": [
+        "mcp"
+      ],
+      "command": "hc-team",
       "type": "stdio"
     }
   }

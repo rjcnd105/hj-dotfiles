@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "sentry-batch-fix",
-  "version": 2,
+  "version": 3,
   "name": "Sentry · 소규모 티켓 병렬 일괄 처리",
-  "description": "에러 로그나 독립적인 소규모 버그 티켓 여러 건을 워크트리별로 병렬 수정하고 1:1 전담 리뷰로 일괄 검증할 때. 기본: 트리아지(investigate), 수정·리뷰 1:1 짝(fixer ↔ reviewer, 1~N 동반 스케일링). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
+  "description": "에러 로그나 독립적인 소규모 버그 티켓 여러 건을 워크트리별로 병렬 수정하고 1:1 전담 리뷰로 일괄 검증할 때. 기본: 트리아지(triage-fast), 수정·리뷰 1:1 짝(fixer ↔ reviewer, 1~N 동반 스케일링). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
   "roles": [
     {
       "id": "triage",
       "title": "이슈 트리아지 · 원인 분리",
-      "route": "investigate",
+      "route": "triage-fast",
       "default": true,
       "readOnly": true,
       "talksTo": [
@@ -27,15 +27,6 @@
     {
       "id": "fixer",
       "title": "수정 워커 (reviewer와 1:1)",
-      "command": [
-        "pi-bolt",
-        "--provider",
-        "openai",
-        "--model",
-        "gpt-6.2-sol",
-        "--thinking",
-        "xhigh"
-      ],
       "default": true,
       "scalable": true,
       "worktree": true,
@@ -50,7 +41,8 @@
         "수정 파일 린트와 대상 단위 테스트가 통과했다",
         "전담 1:1 리뷰어(reviewer)의 PASS를 받았다"
       ],
-      "instructions": "할당된 슬라이스의 티켓만 자기 워크트리와 소유 파일 범위 안에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 다른 묶음 소유 파일이 필요하면 고치지 말고 triage와 parent에 알린다. 완료하면 `hc-team ready S<n> \"<요약 및 검증 결과>\" --no-preview --run <runId>`를 실행해 같은 번호의 1:1 전담 리뷰어에게 diff를 자동으로 전달한다. FAIL 지적을 받으면 수정 후 다시 `hc-team ready`로 재검토를 받는다."
+      "instructions": "할당된 슬라이스의 티켓만 자기 워크트리와 소유 파일 범위 안에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 다른 묶음 소유 파일이 필요하면 고치지 말고 triage와 parent에 알린다. 완료하면 `hc-team ready S<n> \"<요약 및 검증 결과>\" --no-preview --run <runId>`를 실행해 같은 번호의 1:1 전담 리뷰어에게 diff를 자동으로 전달한다. FAIL 지적을 받으면 수정 후 다시 `hc-team ready`로 재검토를 받는다.",
+      "route": "implement-small"
     },
     {
       "id": "reviewer",

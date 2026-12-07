@@ -235,12 +235,6 @@ skills:
   - name: nixos-managing
     source: github.com/michalzubkowicz/nixos-management-skill/nixos-managing
     branch: main
-  - name: diagram-design
-    source: github.com/cathrynlavery/diagram-design/skills/diagram-design
-    branch: main
-  - name: show-me
-    source: github.com/humanlayer/skills/plugins/show-me/skills/show-me
-    branch: main
   - name: agent-desktop
     source: github.com/vercel-labs/agent-desktop/skills/agent-desktop
     branch: main
@@ -259,9 +253,6 @@ skills:
   - name: obsidian-cli
     source: github.com/kepano/obsidian-skills/plugins/obsidian/skills/obsidian-cli
     branch: main
-  - name: obsidian-bases
-    source: github.com/kepano/obsidian-skills/plugins/obsidian/skills/obsidian-bases
-    branch: main
   - name: modern-web-guidance
     source: github.com/GoogleChrome/modern-web-guidance/skills/modern-web-guidance
     branch: main
@@ -276,6 +267,8 @@ skills:
   - name: reframe
     source: github.com/backnotprop/pstack/skills/reframe
     branch: main
+  - name: socratic-tutor
+    source: github.com/janestreet/agent_skills/socratic-tutor
 
 # .skillshare/extras/agent-guide/AGENTS.md is the harness-agnostic shared core.
 # Each agent keeps its own rules separately: Claude uses .claude/rules/*.md,
@@ -304,19 +297,6 @@ extras:
 
 mcp:
   servers:
-    codegraph:
-      command: codegraph
-      args:
-        - serve
-        - --mcp
-      targets:
-        - claude
-        - codex
-        - cursor
-        - pi
-      piOptions:
-        description: Symbol graph and verbatim source for repos that have a .codegraph/ index
-        exposure: codemode
     iphone:
       command: /opt/homebrew/opt/iphone-control/bin/iphone-control
       args:

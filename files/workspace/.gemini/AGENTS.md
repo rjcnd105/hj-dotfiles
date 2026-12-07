@@ -13,6 +13,25 @@
 - The built-in `research` subagent runs in an offline read-only sandbox: use it
   only for broad local codebase sweeps; use the main session or `self` when
   web search, live MCP tools (`hindsight`, `ego-browser`), or edits are needed.
+- Hindsight (`hindsight` MCP, no-pages mode; only when the tool is available
+  and the brief permits it): never read schemas for or call
+  `hindsight_search_pages`, `hindsight_list_pages`, `hindsight_read_page`, or
+  `hindsight_capture_initiative`. Read injected `<hindsight_memory>` first
+  (it is often enough on its own, even when orienting without file names).
+  Call `hindsight_reflect` (read only its schema first if needed, then pass
+  `{ query }`; ~40k Flash input tokens, at most 1 focused query per topic,
+  never retry the same question if empty) ONLY when the answer would change
+  your decision or reply, is absent from the brief, current instructions,
+  `<hindsight_memory>`, and nearby files/docs, and would otherwise require
+  long git-history digging or rework (e.g., why non-obvious code/design exists
+  or alternatives were rejected, past user corrections/preferences, recurring
+  failures or undocumented CLI/env recipes). Skip it for narrow self-contained
+  briefs or straightforward local edits. When verified truth contradicts
+  retrieved memory, report the drift and—unless the brief forbids writes or
+  side effects—record a short `"Correction: <topic>"` via
+  `hindsight_ingest_document` (reading only its schema first if needed);
+  credit memories that inform a reply with
+  `> 🧠 **From Hindsight memory** — <summary>`.
 - Skip creating artifact `.md` files unless the user asked for a plan/long
   report or the document will be updated across turns; answer directly in chat.
 - Set `NotificationTimeoutSeconds` on non-daemon `run_command` calls that may

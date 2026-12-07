@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "motion-interaction-lab",
+  "version": 2,
   "name": "모션·인터랙션 랩 (변형 구현 · 제스처 재현 · 감각 리뷰)",
-  "description": "UI 모션·전환·제스처 변형안을 구현하고 실제 휠·트랙패드·터치 재현과 감각 리뷰로 비교·선택할 때. 기본: 모션 개발(creative-dev, 변형별 1~N), 제스처 QA(browser-qa)·모션 크리틱(design-review)은 모든 변형을 공용 비교. 선택: 성능·번들 리뷰(deep-review).",
+  "description": "UI 모션·전환·제스처 변형안을 구현하고 실제 휠·트랙패드·터치 재현과 감각 리뷰로 비교·선택할 때. 기본: 모션 개발(creative-dev, 변형별 1~N), 제스처 QA(browser-qa)·모션 크리틱(design-review)은 모든 변형을 공용 비교. 선택: 성능·번들 리뷰(light-review).",
   "roles": [
     {
       "id": "motion-dev",
@@ -76,7 +77,7 @@
     {
       "id": "perf-reviewer",
       "title": "모션 성능·번들 리뷰어",
-      "route": "deep-review",
+      "route": "light-review",
       "default": false,
       "readOnly": true,
       "talksTo": [

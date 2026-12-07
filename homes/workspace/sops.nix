@@ -45,6 +45,7 @@ let
     BSKY_APP_PASSWORD = "BSKY_APP_PASSWORD";
   }
   // lib.optionalAttrs (myOptions.hostName == "workspace") {
+    GEMINI_API_KEY = "GEMINI_API_KEY";
     TYPESAFE_API_KEY = "TYPESAFE_API_KEY";
     AZURE_SPEECH_KEY = "AZURE_SPEECH_KEY";
   };

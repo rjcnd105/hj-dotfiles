@@ -3,6 +3,9 @@ experimental = true
 minimum_release_age = "6h"
 upgrade.prune_after = "6h"
 python.uv_venv_auto = "source"
+# 미리 빌드된 python(python-build-standalone)만 받는다. 꺼 두면 새 패치가 나온 직후
+# `latest`가 아직 빌드본이 없는 버전을 가리켜 pyenv python-build로 소스 컴파일한다.
+python.compile = false
 idiomatic_version_file_enable_tools = ["ruby"]
 env_shell_expand = true
 # age 키를 전역에서 리터럴로 고정한다. SOPS_AGE_KEY_FILE 환경변수에 의존하면
@@ -147,18 +150,14 @@ version = "latest"
 [tools."npm:yaml-language-server"]
 version = "latest"
 
-# Pi compiled ahead of time (third-party fork, same Pi version). Uses Pi's ~/.pi/agent
-# (homes/workspace/pi.nix). Options follow upstream's mise guide:
-# https://pi-bolt.opensec.in/docs/installation.html
-[tools."github:opensec-git/Pi-Bolt"]
+# Pi's own release binary (Bun-compiled). Uses ~/.pi/agent (homes/workspace/pi.nix).
+# The archive keeps theme/, export-html/ and native/ beside the executable; Pi looks for
+# them next to process.execPath, so link the binary and keep the install directory intact.
+[tools."github:earendil-works/pi"]
 version = "latest"
-version_prefix = "bolt-v"
-asset_pattern = "pi-bolt-darwin-arm64.tar.gz"
-rename_exe = { pi = "pi-bolt" }
-filter_bins = "pi-bolt"
-# `pi` runs Pi-Bolt, also for hc-team presets that exec `pi` from ~/.local/bin without a shell.
-# Link the binary, not the shim: a shim picks its tool from the name it was called by.
-postinstall = { run = 'mkdir -p "$HOME/.local/bin" && ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/github-opensec-git-pi-bolt/latest/pi-bolt" "$HOME/.local/bin/pi"', when = "always" }
+asset_pattern = "pi-darwin-arm64.tar.gz"
+# hc-team presets exec `pi` from ~/.local/bin without a shell.
+postinstall = { run = 'mkdir -p "$HOME/.local/bin" && ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/github-earendil-works-pi/latest/pi" "$HOME/.local/bin/pi"', when = "always" }
 
 [tools."npm:bash-language-server"]
 version = "latest"
@@ -274,6 +273,7 @@ chmod +x "$tmp/claude"
 _.file = [
   { path = "$HOME/.config/sops-nix/secrets/rendered/env/CONTEXT7_API_KEY.env", redact = true, read_only = true },
   { path = "$HOME/.config/sops-nix/secrets/rendered/env/OPENROUTER_API_KEY.env", redact = true, read_only = true },
+  { path = "$HOME/.config/sops-nix/secrets/rendered/env/GEMINI_API_KEY.env", redact = true, read_only = true },
   { path = "$HOME/.config/sops-nix/secrets/rendered/env/GITHUB_TOKEN.env", redact = true, read_only = true },
   { path = "$HOME/.config/sops-nix/secrets/rendered/env/TYPESAFE_API_KEY.env", redact = true, read_only = true },
 ]

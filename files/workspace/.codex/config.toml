@@ -78,6 +78,9 @@ trust_level = "trusted"
 [projects."/private/var/folders/16/xn_y1l1s3y7_8_f2nh9g0jw80000gn/T/hc-team-po-e2e-gWL98o"]
 trust_level = "trusted"
 
+[projects."/Users/hj/study/hj-agent-tools"]
+trust_level = "trusted"
+
 [notice]
 hide_full_access_warning = true
 fast_default_opt_out = true
@@ -92,6 +95,7 @@ multi_agent = true
 memories = true
 hooks = true
 login_shell_package_path = true
+chronicle = true
 
 # Per-thread extraction runs on a fast model, like ProPerAgent's memory filter
 # (arXiv 2610.22671); global consolidation reconciles MEMORY.md on a stronger one.
@@ -270,6 +274,10 @@ trusted_content_hash = "sha256:fb60c0898e376b324501309651d35065a51c37ac06f564104
 [hooks.state."/Users/hj/work/gm/gentle-renewal-2/.codex/hooks.json:pre_tool_use:0:0"]
 trusted_hash = "sha256:a9fbcee47822e79ac8c6ed762a11d191a4bc9c8234efb2235b8b47562bb5fda4"
 
+[hooks.state."hj-agent-tools@hj-agent-tools:hooks/hooks.json:session_start:0:0"]
+trusted_hash = "sha256:ec2f39f73e104e8906f7cf373081735e6ba18f88fb6251774de83249b7a4b65f"
+trusted_content_hash = "sha256:c5b1d7ba16f32ebc3e30446d84f6f35e35eb31eaf431c1f9339c856512d06739"
+
 [desktop]
 usePointerCursors = true
 localeOverride = "ko-KR"
@@ -278,6 +286,8 @@ worktree-keep-count = 10
 dock-icon-preference = "codex-system"
 conversationDetailMode = "STEPS_PROSE"
 migratedFollowUpQueueToSteer = true
+browser-show-full-url = true
+microphoneInputDeviceId = "15ffc2978432d5d5b89dba1981b06358de5a5f13fd911a42d8b7dc3f25037914"
 
 [desktop.open-in-target-preferences]
 global = "cursor"
@@ -341,10 +351,8 @@ enabled = true
 
 
 [mcp_servers.hindsight]
-command = "node"
-# --preserve-symlinks-main: ~/.hindsight/coding-agents가 Nix store symlink라서 필요하다.
-# 없으면 main 모듈 판정이 어긋나 서버가 출력 없이 종료한다.
-args = ["--preserve-symlinks-main", "/Users/hj/.hindsight/coding-agents/dist/mcp-server.js"]
+command = "/Users/hj/.local/scripts/hindsight-mcp-launcher"
+args = []
 env = { HINDSIGHT_MCP_HARNESS = "codex" }
 
 
@@ -366,11 +374,14 @@ NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1120.50957"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/hj/.codex/plugins/cache/openai-bundled/browser/26.1120.50957/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+BROWSER_USE_CODEX_APP_VERSION = "26.1209.41427"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/hj/.codex/plugins/cache/openai-bundled/browser/26.1209.41427/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
 SKY_CUA_SERVICE_PATH = "/Users/hj/.codex/computer-use/Codex Computer Use.app"
 CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
+SKY_ENABLE_AUDIO = "1"
+NODE_REPL_ENABLE_AUDIO = "1"
+SKY_AUDIO_MODEL_ALLOWLIST = '["gpt-6.3-astra"]'
 
 [mcp_servers.computer-use]
 command = "./Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient"
@@ -383,10 +394,14 @@ url = "http://127.0.0.1:3333/mcp"
 
 
 
-[mcp_servers.codegraph]
-args = ['serve', '--mcp']
-command = 'codegraph'
-
 [mcp_servers.iphone]
 args = ['mcp', '--local']
 command = '/opt/homebrew/opt/iphone-control/bin/iphone-control'
+
+[mcp_servers.agent-desktop]
+command = '/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop'
+args = ['mcp']
+
+[mcp_servers.hc-team]
+args = ['mcp']
+command = 'hc-team'

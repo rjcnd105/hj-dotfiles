@@ -394,7 +394,7 @@ let
 
       ${miseGuiBootstrap}
       export SHELL=/bin/bash
-      exec "$mise_bin" exec -- elixir-ls-debugger "$@"
+      exec "$mise_bin" exec -- elixir-debug-adapter "$@"
     '';
   };
 

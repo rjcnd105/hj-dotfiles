@@ -1,11 +1,11 @@
 ---
 name: iphone-control
-description: Control a real USB-connected iPhone or iPad through the iphone-control MCP server. Use whenever automating iOS/iPadOS UI, inspecting elements or screenshots, scrolling lists, typing text, handling alerts, debugging app logs/crashes, or inspecting WKWebView/Safari pages on a real device.
+description: Control a real iPhone or iPad over USB or Wi-Fi through the iphone-control MCP server. Use whenever automating iOS/iPadOS UI, inspecting elements or screenshots, scrolling lists, typing text, handling alerts, debugging app logs/crashes, or inspecting WKWebView/Safari pages on a real device.
 ---
 
 # Driving a Real iPhone / iPad with `iphone-control`
 
-`iphone-control` controls a physical iPhone or iPad via a single daemon (`iphone-control daemon`) over USB. Coordinates are always in **screen points (pt)**, matching the pixel coordinates of a full-screen `iphone_screenshot` image and rotating automatically with the device.
+`iphone-control` controls a physical iPhone or iPad via a single daemon (`iphone-control daemon`) over USB or Wi-Fi (or multiple devices in parallel via named instances). Coordinates are always in **screen points (pt)**, matching the pixel coordinates of a full-screen `iphone_screenshot` image and rotating automatically with the device.
 
 ## Core Loop
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fullstack-delivery",
-  "version": 2,
+  "version": 6,
   "name": "Fullstack Delivery",
   "description": "백엔드 API와 프론트엔드 SPA를 계약 기반으로 병렬 구현·통합 검증할 때. 기본: 백엔드(implement-complex), 프론트엔드(implement), Web QA(browser-qa). 선택: 통합 리뷰(deep-review), 상위 조언자(plan).",
   "roles": [
@@ -100,7 +100,7 @@
     {
       "id": "perf-reviewer",
       "title": "성능·번들 리뷰어 (읽기 전용)",
-      "route": "deep-review",
+      "route": "light-review",
       "default": false,
       "readOnly": true,
       "verify": true,

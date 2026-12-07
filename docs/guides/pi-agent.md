@@ -51,6 +51,10 @@ ps-frontend-admin처럼 Node 22.14를 고정한 저장소에서는 PATH의 `node
 
 기본 대화는 `openai/gpt-6.2-sol`/`xhigh`이고, 기본 대화가 계획·구현·검증을 직접 맡는다. `pi-subagents`는 2026-12-08에 뺐다. 확장 하나로 시작 시간이 0.3~0.5초 늘었고, Pi 안에서 하위 에이전트를 띄우는 도구는 이제 없다.
 
+## 확인 기록 (2026-12-10)
+
+`files/workspace/.config/pi/extensions/minimal-prompt.js`를 추가해 `settings.json`의 `extensions`에 연결했다. `before_agent_start`에서 no-pages 뱅크에 불필요한 Hindsight 도구 5개(`hindsight_search_pages`, `hindsight_list_pages`, `hindsight_read_page`, `hindsight_capture_initiative`, `hindsight_sync_status`)를 `selectedTools`에서 제외하고, 작업 디렉터리 상위에 `.jj`가 없을 때만 `jj` 스킬을 프롬프트 목록에서 뺀다(`/skill:jj` 수동 호출은 유지). 함께 `settings.json`에서 실사용 0~4회 스킬 12개를 제외하고 `google-ai-ultra/gemini-4-neon` 기본 추론 강도를 `high`로 고정했으며, `APPEND_SYSTEM.md`에서 제거된 `pi-subagents` 잔재 문구와 중복 Hindsight 지침을 압축했다.
+
 ## 확인 기록 (2026-10-29)
 
 `@narumitw/pi-goal`을 추가했다. Pi 1.4.0에는 `/goal`이 없는데 실제 세션에서 `/goal` 입력이 세 번 있었다. 설정은 기본값을 쓰며, 바꿀 때는 `/goal` → Settings가 `~/.pi/agent/pi-goal.json`을 만든다.

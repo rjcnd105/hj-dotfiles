@@ -16,19 +16,11 @@
         "NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE": "Control desktop apps on macOS through Computer Use.",
         "BROWSER_USE_CODEX_APP_BUILD_FLAVOR": "prod",
         "BROWSER_USE_CODEX_APP_VERSION": "26.707.31428",
-        "SKY_CUA_SERVICE_PATH": "/Users/hj/.codex/plugins/cache/openai-bundled/computer-use/1.0.1000366/Codex Computer Use.app",
+        "SKY_CUA_SERVICE_PATH": "/Users/hj/.codex/computer-use/Codex Computer Use.app",
         "CODEX_CLI_PATH": "/Users/hj/.cache/.bun/bin/codex"
       },
       "args": [],
       "startup_timeout_sec": 120
-    },
-    "codegraph": {
-      "args": [
-        "serve",
-        "--mcp"
-      ],
-      "command": "codegraph",
-      "type": "stdio"
     },
     "iphone": {
       "args": [
@@ -36,6 +28,20 @@
         "--local"
       ],
       "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+      "type": "stdio"
+    },
+    "agent-desktop": {
+      "args": [
+        "mcp"
+      ],
+      "command": "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
+      "type": "stdio"
+    },
+    "hc-team": {
+      "args": [
+        "mcp"
+      ],
+      "command": "hc-team",
       "type": "stdio"
     }
   }

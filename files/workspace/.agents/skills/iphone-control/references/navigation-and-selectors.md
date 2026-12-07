@@ -22,7 +22,7 @@ The same `kind`, `id`, and `match` options work on `iphone_wait_for` (`state: "a
 ## Covered Targets and TOCTOU Protection
 
 - `iphone_tap_element` automatically shifts the tap to an uncovered part of an element when a floating bar or keyboard covers its center, and refuses to tap if the element is completely covered.
-- Before sending the tap, the daemon checks that the target point is within bounds and (under iOS 27 native control) that the foreground app and screen orientation have not flipped since the tree was read. If context drifted, nothing is tapped (`tapped_nothing: true`)—re-read the screen before acting.
+- Before sending the tap, the daemon verifies that the target point is within bounds and that the screen context (foreground app and orientation under iOS 27 native control, and cached-tree staleness when reusing elements) has not drifted since the tree was read. If context drifted, nothing is tapped (`tapped_nothing: true`)—re-read the screen before acting.
 
 ## Long Lists & iPad Split Views
 
