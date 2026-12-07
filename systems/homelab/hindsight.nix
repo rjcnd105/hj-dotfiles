@@ -370,6 +370,9 @@ in
                 ];
               };
             };
+            # fact 추출은 단순 구조화 작업인데 reasoning 토큰이 출력보다 많았다(11-27~12-08 느린 호출 실측
+            # thoughts 2.3M vs 출력 1.7M). retain만 낮추고, 병합 판단이 걸린 통합은 기본값을 유지한다.
+            HINDSIGHT_API_RETAIN_LLM_REASONING_EFFORT = "low";
             HINDSIGHT_API_SKIP_LLM_VERIFICATION = "true";
 
             HINDSIGHT_API_EMBEDDINGS_PROVIDER = "openai";
