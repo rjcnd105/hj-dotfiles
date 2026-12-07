@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "bugfix-triage",
-  "version": 2,
+  "version": 3,
   "name": "Bugfix Triage",
-  "description": "원인 불명 버그나 Sentry 이슈를 추적하고 최소 수정과 독립 회귀 검증으로 끝낼 때. 기본: 원인 조사(investigate), 수정 개발(implement), 회귀 검증(browser-qa). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
+  "description": "원인 불명 버그나 Sentry 이슈를 추적하고 최소 수정과 독립 회귀 검증으로 끝낼 때. 기본: 원인 조사(investigate), 수정 개발(implement-small), 회귀 검증(browser-qa). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
   "roles": [
     {
       "id": "investigator",
@@ -24,7 +24,7 @@
     {
       "id": "fixer",
       "title": "Bugfix Developer",
-      "route": "implement",
+      "route": "implement-small",
       "talksTo": [
         "investigator",
         "verifier",

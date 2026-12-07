@@ -32,6 +32,13 @@
         IdentityFile = [ "~/.ssh/id_ed25519" ];
         IdentitiesOnly = lib.mkDefault true;
       };
+      "ssh.bitbucket.org" = {
+        HostName = "altssh.bitbucket.org";
+        Port = 443;
+        HostKeyAlias = "ssh.bitbucket.org";
+        IdentityFile = [ "~/.ssh/id_ed25519" ];
+        IdentitiesOnly = lib.mkDefault true;
+      };
     };
   };
 

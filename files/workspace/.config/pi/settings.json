@@ -1,6 +1,6 @@
 {
-  "defaultProvider": "openai",
-  "defaultModel": "gpt-6.2-sol",
+  "defaultProvider": "google-ai-ultra",
+  "defaultModel": "gemini-4-neon",
   "defaultThinkingLevel": "xhigh",
   "defaultTools": [
     "+codemode"
@@ -12,34 +12,66 @@
     "openai-codex/gpt-6-sol": "max",
     "openai-codex/gpt-6.1-sol": "xhigh",
     "openai-codex/gpt-6.1-terra": "max",
-    "openrouter/deepseek/deepseek-v4.1-flash": "off"
+    "openrouter/deepseek/deepseek-v4.1-flash": "off",
+    "google-ai-ultra/gemini-4-neon": "high",
+    "google/gemini-4-neon": "high",
+    "google-ai-ultra/gemini-4-hydrogen": "high",
+    "google/gemini-4-hydrogen": "high"
   },
   "enabledModels": [
-    "openai/gpt-6.1-terra",
     "openai-codex/gpt-6.1-terra",
-    "openai/gpt-6.2-sol",
     "openai-codex/gpt-6.2-sol",
-    "openai/gpt-6.2-astra",
-    "openai-codex/gpt-6.2-astra"
+    "openai-codex/gpt-6.3-astra",
+    "google-ai-ultra/gemini-4-neon",
+    "google-ai-ultra/gemini-4-hydrogen",
+    "google/gemini-4-neon"
   ],
+  "compaction": {
+    "modelOverrides": {
+      "google-ai-ultra/gemini-4-neon": {
+        "reserveTokens": 648576
+      },
+      "google/gemini-4-neon": {
+        "reserveTokens": 648576
+      },
+      "google-ai-ultra/gemini-4-hydrogen": {
+        "reserveTokens": 648576
+      },
+      "google/gemini-4-hydrogen": {
+        "reserveTokens": 648576
+      }
+    }
+  },
   "packages": [
     "npm:@sting8k/pi-vcc",
     "npm:pi-intercom",
     "npm:pi-openai-fast-mode",
-    "git:github.com/rjcnd105/hj-agent-tools"
+    "npm:pi-seamless-copy",
+    "/Users/hj/study/hj-agent-tools"
   ],
   "extensions": [
-    "/Users/hj/.hindsight/coding-agents/dist/pi.js"
+    "/Users/hj/.hindsight/coding-agents/dist/pi.js",
+    "/Users/hj/dot/nix-dots/files/workspace/.config/pi/extensions/minimal-prompt.js"
   ],
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.10.0",
   "theme": "dark",
   "skills": [
     "-/Users/hj/.agents/skills/claude-api/SKILL.md",
-    "-skills/typesafe-ai",
     "-skills/obsidian-bases",
     "-skills/obsidian-cli",
     "-skills/gitbutler",
-    "-skills/diagram-design",
+    "-skills/hyperframes",
+    "-skills/hyperframes-cli",
+    "-skills/hyperframes-registry",
+    "-skills/remotion-to-hyperframes",
+    "-skills/media-use",
+    "-skills/slideshow",
+    "-skills/figma",
+    "-skills/socratic-tutor",
+    "-skills/setup-pstack",
+    "-skills/elixir",
+    "-skills/iphone-control",
+    "-skills/hindsight-coding-agent-setup",
     "-/Users/hj/.pi/agent/skills/hindsight-coding-agent/SKILL.md"
   ],
   "prompts": [
@@ -47,6 +79,12 @@
   ],
   "deviceId": "df451236-3396-4dfc-8308-482aa2450a0b",
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@sting8k/pi-vcc\",\"scope\":\"user\"}": "0.13.0"
-  }
+    "{\"source\":\"npm:@sting8k/pi-vcc\",\"scope\":\"user\"}": "0.13.1",
+    "{\"source\":\"npm:pi-seamless-copy\",\"scope\":\"user\"}": "0.1.0"
+  },
+  "terminal": {
+    "showTerminalProgress": false
+  },
+  "tuiMode": "fullscreen",
+  "defaultProjectTrust": "always"
 }

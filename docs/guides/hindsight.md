@@ -81,14 +81,17 @@ sops 템플릿의 `restartUnits`에는 이미 있는 유닛만 넣는다. 없는
 
 `hc-team`은 Hindsight에 직접 쓰지 않는다. run 회고(`retro.md`)와 SIM ledger(`.hc-team/sim-ledger.jsonl`)는 로컬 파일이고, 세션을 넘는 교훈은 PO 세션 retain으로만 들어간다.
 
+Codex와 Claude Code는 `files/workspace/.local/scripts/hindsight-mcp-launcher` (`~/.local/scripts/hindsight-mcp-launcher`)를 통해 Hindsight MCP를 실행한다. 이 런처는 `~/.local/bin/mcp-lazy`가 있으면 180초 유휴 회수·`HINDSIGHT_*` 환경 변수 및 `~/.hindsight/coding-agent.json` 기반 캐시 키로 실행하고, 새 머신이나 롤백 등으로 `mcp-lazy`가 아직 없으면 `node --preserve-symlinks-main`으로 자동 폴백한다. Codex는 위 표의 `config.toml`에서 관리한다.
+
 Claude Code의 사용자 범위 MCP는 저장소 밖 `~/.claude.json`에 있어 새 머신에서는 한 번 등록한다.
 
 ```sh
 claude mcp add --scope user hindsight \
   --env HINDSIGHT_MCP_HARNESS=claude-code -- \
-  node --preserve-symlinks-main \
-  "$HOME/.hindsight/coding-agents/dist/mcp-server.js"
+  "$HOME/.local/scripts/hindsight-mcp-launcher"
 ```
+
+Claude Code를 대상으로 `hindsight-coding-agents install`을 다시 실행하면 `~/.claude.json`의 Hindsight MCP 명령이 덮어써진다. `claude mcp remove --scope user hindsight`로 기존 등록을 지운 뒤 위 명령으로 런처를 복원한다.
 
 `--preserve-symlinks-main`은 빼면 안 된다. 런타임이 store로 가는 symlink라서 이 플래그가 없으면 MCP 서버가 자기를 main 모듈로 인식하지 못하고 출력 없이 종료한다. hook 스크립트와 pi extension은 플래그 없이 동작한다.
 
@@ -96,7 +99,7 @@ claude mcp add --scope user hindsight \
 
 클라이언트에는 patch가 하나 있다(`homes/workspace/hindsight-pi-custom-turn.patch`). 0.9.1의 pi extension은 `before_agent_start`에서 사용자 prompt만 읽는다. pi-intercom 메시지처럼 custom message로 시작한 턴은 prompt가 없어서 도구 안내와 recall 주입이 모두 빠지고 `diag.jsonl`에 `inject_empty`만 남았다. patch는 그런 턴에서 메시지 본문(`details.bodyText`, 없으면 `content`)을 질의로 쓴다. recall 질의는 앞에서 500토큰(한글 약 166자)만 쓰이므로 발신자 머리말이 붙은 `content`보다 본문을 먼저 본다. 버전을 올려 patch가 적용되지 않으면 빌드가 실패한다. upstream이 고쳤으면 patch를 지운다. pi는 extension을 시작할 때 읽으므로 switch 뒤에 pi 세션을 다시 시작해야 반영된다.
 
-`toolGuideExtra`에는 reflect 비용도 적었다. `hindsight_reflect`는 한 번에 입력 약 40,000토큰짜리 유료 LLM 호출이고, budget을 `low`로 낮춰도 줄지 않는다(little-bird-village bank, 같은 질문에서 `low` 39,237 / `high` 33,082 토큰, 2026-11-13). 그래서 `reflectBudget`은 건드리지 않고 호출 횟수를 줄이는 쪽으로 안내한다.
+`toolGuideExtra`에는 reflect 비용도 적었다. `hindsight_reflect`는 한 번에 입력 약 40,000토큰짜리 유료 LLM 호출이고, budget을 `low`로 낮춰도 줄지 않는다(little-bird-village bank, 같은 질문에서 `low` 39,237 / `high` 33,082 토큰, 2026-11-13). 그래서 `reflectBudget`은 건드리지 않고 호출 횟수를 줄이는 쪽으로 안내한다. `pi`와 `antigravity-cli`(Neon)의 판단 기준 본문은 각 하네스 전용 지침(`files/workspace/.config/pi/APPEND_SYSTEM.md`, `files/workspace/.gemini/AGENTS.md`)에 한 번씩만 둔다: 답이 이번 판단·답변을 바꾸고 주변 파일·주입 기억에 없어 긴 이력 조사나 재작업이 예상될 때만 1회 호출하며, 워커 브리프·단순 수정에서는 생략한다. `pi`는 첫 턴 `<hindsight_pages>`와 `hindsight_search_pages` 설명의 중복 팽창을 막기 위해 `harnesses.pi.toolGuideExtra`를 한 줄 포인터로 축소했고, `antigravity-cli`는 첫 턴 preamble이 없고 `search_pages` 스키마도 읽지 않으므로 별도 `harnesses` override를 두지 않는다(Claude Code·Codex는 기본 `toolGuideExtra` 유지).
 
 ## 확인
 

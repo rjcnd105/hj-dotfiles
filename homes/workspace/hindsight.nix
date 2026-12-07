@@ -88,6 +88,12 @@ in
       pageRefreshEveryTurns = 100000;
       # 세션 시작 안내문은 끌 수 없고 페이지 검색부터 하라고 시킨다. 한 줄을 덧붙여 바로잡는다.
       toolGuideExtra = "- This bank keeps no pages: skip hindsight_search_pages, hindsight_list_pages and hindsight_capture_initiative. When a past failure, fix, decision or user feedback would help, call hindsight_reflect(query). Each call is a paid LLM request of about 40,000 input tokens, so read the memories injected at session start first and ask one focused question per topic instead of re-confirming what you already have.";
+      # pi는 APPEND_SYSTEM.md에 판단 기준 본문을 한 번만 두고, 여기서는 첫 턴 preamble과
+      # search_pages 도구 설명에 중복 팽창이 생기지 않도록 페이지 금지·참조 한 줄만 남긴다.
+      # Antigravity(Neon)는 첫 턴 preamble이 없고 search_pages 스키마도 읽지 않으므로
+      # files/workspace/.gemini/AGENTS.md가 단일 기준이며 별도 override를 두지 않는다.
+      # Claude Code·Codex는 위 공통 toolGuideExtra를 그대로 유지한다.
+      harnesses.pi.toolGuideExtra = "- No pages in this bank: skip page/initiative tools and follow the Hindsight rule in Pi notes.";
     };
   };
 }

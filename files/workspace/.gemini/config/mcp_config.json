@@ -1,49 +1,5 @@
 {
 	"mcpServers": {
-		"codegraph": {
-			"command": "/Users/hj/.local/bin/codegraph",
-			"args": [
-				"serve",
-				"--mcp"
-			]
-		},
-		"godot-ai": {
-			"command": "/Users/hj/.local/share/mise/installs/uv/latest/uv-aarch64-apple-darwin/uvx",
-			"args": [
-				"--isolated",
-				"--no-config",
-				"--no-env-file",
-				"--no-sources",
-				"--no-build",
-				"--index-strategy",
-				"first-index",
-				"--keyring-provider",
-				"disabled",
-				"--exclude-newer",
-				"2026-11-16T18:00:00Z",
-				"--exclude-newer-package",
-				"godot-ai=false",
-				"--python",
-				">=3.11,<3.15",
-				"--index",
-				"https://pypi.org/simple",
-				"--default-index",
-				"https://pypi.org/simple",
-				"--find-links",
-				"https://pypi.org/simple/godot-ai/",
-				"--link-mode",
-				"copy",
-				"--from",
-				"godot-ai==4.4.2",
-				"godot-ai",
-				"attach",
-				"--port",
-				"8000",
-				"--ws-port",
-				"9500"
-			],
-			"disabled": false
-		},
 		"hindsight": {
 			"command": "node",
 			"args": [
@@ -59,6 +15,12 @@
 			"args": [
 				"mcp",
 				"--local"
+			]
+		},
+		"agent-desktop": {
+			"command": "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
+			"args": [
+				"mcp"
 			]
 		}
 	}

@@ -104,12 +104,11 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "fable",
+  "model": "opus",
   "fallbackModel": [
     "claude-sonnet-5-5"
   ],
   "enabledMcpjsonServers": [
-    "codegraph",
     "iphone",
     "node_repl"
   ],
@@ -183,7 +182,8 @@
     "rust-analyzer-lsp@claude-plugins-official": true,
     "hj-agent-tools@hj-agent-tools": true,
     "worktrunk@worktrunk": true,
-    "egm@egm": true
+    "egm@egm": true,
+    "figma@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {

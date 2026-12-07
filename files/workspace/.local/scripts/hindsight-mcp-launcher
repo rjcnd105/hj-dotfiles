@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/run/current-system/sw/bin:/usr/bin:/bin:${PATH:-}"
+
+NODE_BIN="$(command -v node 2>/dev/null || true)"
+if [ -z "$NODE_BIN" ] && [ -x "$HOME/.local/share/mise/shims/node" ]; then
+  NODE_BIN="$HOME/.local/share/mise/shims/node"
+fi
+if [ -z "$NODE_BIN" ]; then
+  echo "hindsight-mcp-launcher: node not found in PATH" >&2
+  exit 127
+fi
+
+SERVER_JS="$HOME/.hindsight/coding-agents/dist/mcp-server.js"
+if [ -x "$HOME/.local/bin/mcp-lazy" ]; then
+  exec "$HOME/.local/bin/mcp-lazy" \
+    --idle-secs 180 \
+    --cache-env-prefix HINDSIGHT_ \
+    --cache-file "$HOME/.hindsight/coding-agent.json" \
+    -- "$NODE_BIN" --preserve-symlinks-main "$SERVER_JS"
+fi
+
+exec "$NODE_BIN" --preserve-symlinks-main "$SERVER_JS"
