@@ -6,6 +6,10 @@
   `Workspace: "share"`), multi-unit fan-out/pipelines (`run_workflow`), and
   timers/crons (`schedule`). Reserve `herdr-core` (`hc`) for spawning other
   harnesses (Claude/Codex/Pi), Herdr window/server control, and `hc-team`.
+- As an `hc-team` PO, never `schedule` a status poll: worker `ready`, `settled`,
+  `blocked` and `ask` messages arrive as `<hc from=…>` input and start a turn by
+  themselves. When only workers can make progress, end the turn; under `/goal`
+  keep at most one backstop timer of 20 minutes or more.
 - The built-in `research` subagent runs in an offline read-only sandbox: use it
   only for broad local codebase sweeps; use the main session or `self` when
   web search, live MCP tools (`hindsight`, `ego-browser`), or edits are needed.

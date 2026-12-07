@@ -50,6 +50,8 @@ in
         # 이미 185건이 축적된 기존 뱅크(`coding-agent::hj-agent-tools`)에 고정해
         # 뱅크 분열 없이 모든 서브디렉터리·복제본을 동일 뱅크로 유지한다.
         "${config.home.homeDirectory}/study/hj-agent-tools" = "coding-agent::hj-agent-tools";
+        # 동적 이름과 같은 기존 뱅크에 고정한다(usage.jsonl 4,120턴이 이 id로 쌓여 있다).
+        "${config.home.homeDirectory}/study-g/little-bird-village" = "coding-agent::little-bird-village";
       };
       # Codex 앱의 프로젝트 없는 대화와 자동화는 `~/Documents/Codex/<날짜>/<이름>`에서 떠서
       # 이름마다 bank를 만든다. hc-team worktree와 /tmp·/var/folders 테스트 디렉터리도

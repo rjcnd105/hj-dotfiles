@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "jira-ticket-delivery",
-  "version": 2,
+  "version": 3,
   "name": "티켓 개발 · 브라우저 QA · 적대적 리뷰",
   "description": "이슈 티켓과 디자인·기획 링크를 받아 API 연동과 화면 구현을 브라우저 QA와 적대적 리뷰까지 한 번에 끝낼 때. 기본: 개발(implement, 영역별 1~N), Web QA(browser-qa)·적대적 리뷰(deep-review)는 모든 개발 슬라이스를 공용 검토. 선택: 기획 분석(plan), 작업 보고서(report).",
   "roles": [
@@ -60,7 +60,8 @@
         "hc-team servers --run <runId>",
         "ffmpeg (연속 스크린샷 → mp4)"
       ],
-      "verify": true
+      "verify": true,
+      "verifyStage": 2
     },
     {
       "id": "reviewer",

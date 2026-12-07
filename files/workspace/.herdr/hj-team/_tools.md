@@ -20,7 +20,7 @@
 
 ## 4. 기존 프로젝트 메모리 · 시행착오 재사용
 - **현재 런 사실·제약·waiver 조회**: `hc-team board <runId> --json`(또는 MCP `team_board`)의 `facts`/`waivers`와 프로젝트 `docs/agent-presets/<preset>/` 오버레이를 먼저 확인한다.
-- **장기 메모리(Hindsight)**: 이 환경의 Hindsight는 `no-pages` 모드이므로 `hindsight_list_pages`·`hindsight_search_pages`는 호출하지 않는다. 과거 실패 원인·아키텍처 결정이 필요할 때만 `hindsight_reflect(query)`를 1회성 집중 질의로 호출하고, 마일스톤 종료 시 정제된 결정·교훈만 `hc-team meta-retro <runId>` / `hindsight_ingest_document`로 저장한다.
+- **장기 메모리(Hindsight)**: 이 환경의 Hindsight는 `no-pages` 모드이므로 `hindsight_list_pages`·`hindsight_search_pages`는 호출하지 않는다. 과거 실패 원인·아키텍처 결정이 필요할 때만 `hindsight_reflect(query)`를 한 번 집중 질의로 호출한다. `hindsight_ingest_document`는 호출하지 않는다. 지속할 결정·교훈은 PO 세션의 retain으로 저장되고, run 회고는 `hc-team meta-retro <runId> --write`로 run 디렉터리에 남긴다.
 - 새로 알아낸 작동 명령·주의점은 `hc-team fact add` 또는 최종 `hc-team report`/`send --kind result` 요약에 1줄로 남겨 다음 런이 같은 시행착오를 반복하지 않게 한다.
 
 ## 5. 리서치 수집 (`last30`, keyless HTTP API)  확인: 2026-11-27
