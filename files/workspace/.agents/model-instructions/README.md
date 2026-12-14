@@ -7,5 +7,6 @@
 - **Pi**: [minimal-prompt.js](../../.config/pi/extensions/minimal-prompt.js)가 요청마다 현재 모델의 지침만 붙인다. 대화 기록에 저장하지 않는다. 파일을 수정한 뒤 열린 세션에서는 `/reload`로 캐시를 갱신한다.
 - **Codex**: [hooks.json](../../.codex/hooks.json)의 `SessionStart`, `UserPromptSubmit`, `SubagentStart`를 사용한다. `/hooks`에서 새 `model-instructions/hook.mjs` 항목을 검토하고 신뢰해야 한다. 같은 지침이 매번 쌓이지 않도록 세션·에이전트별로 마지막 지침의 해시만 캐시하고 압축·초기화 후 다시 전달한다.
 - **Claude Code**: [settings.json](../../.claude/settings.json)의 `SessionStart`와 `PostModelSwitch`에서 각각 `model`과 `to_model`을 사용한다. 모델 ID가 없으면 건너뛴다.
+- **Antigravity CLI (`agy`)**: [hooks.json](../../.gemini/config/hooks.json)의 [PreInvocation](https://antigravity.google/docs/hooks/)에서 `modelName`으로 선택한다. 예를 들어 `gemini-4-neon/`은 `gemini-4-neon-high`에 적용된다. 같은 대화·모델에서는 지침이 바뀌지 않으면 `--continue`로 이어도 다시 넣지 않는다.
 
-Codex와 Claude Code의 훅은 이미 대화에 들어간 내용을 지울 수 없다. 모델 간 지침까지 완전히 분리하려면 새 세션을 쓴다. 다른 도구에 연결할 때는 사용자 입력 대신 도구가 제공하는 모델 ID를 `modelInstructions(id)`에 넘기고, 결과가 비어 있으면 아무것도 추가하지 않는다.
+Codex, Claude Code, `agy`의 훅은 이미 대화에 들어간 내용을 지울 수 없다. 모델 간 지침까지 완전히 분리하려면 새 세션을 쓴다. 다른 도구에 연결할 때는 사용자 입력 대신 도구가 제공하는 모델 ID를 `modelInstructions(id)`에 넘기고, 결과가 비어 있으면 아무것도 추가하지 않는다.

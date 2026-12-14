@@ -15,6 +15,15 @@
       }
     ]
   },
+  "model-instructions": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node \"$HOME/.agents/model-instructions/hook.mjs\" agy",
+        "timeout": 5
+      }
+    ]
+  },
   "protected-push-guard": {
     "PreToolUse": [
       {
