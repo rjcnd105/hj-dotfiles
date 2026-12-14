@@ -145,6 +145,15 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.agents/model-instructions/hook.mjs\" claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -154,6 +163,17 @@
             "type": "command",
             "command": "node \"$HOME/.hindsight/coding-agents/dist/claude-hook.js\"",
             "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.agents/model-instructions/hook.mjs\" claude",
+            "timeout": 5
           }
         ]
       }
