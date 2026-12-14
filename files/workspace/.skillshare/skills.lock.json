@@ -3,8 +3,8 @@
   "skills": {
     "agent-desktop": {
       "source": "github.com/vercel-labs/agent-desktop/skills/agent-desktop",
-      "commit": "4154e796d5081237117639cea1e281dd0c8391be",
-      "tree_hash": "d5da0edf6bb0d213fc79dc4aaf25f1f99dd7b862"
+      "commit": "e0f9adf237f3027f9799e4cc00e83e481758c799",
+      "tree_hash": "0a8a50860d81b649fdb2c2c5a5aed6e0c29fff9e"
     },
     "architect": {
       "source": "github.com/backnotprop/pstack/skills/architect",
@@ -98,13 +98,13 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "1856ec7e5ee113a967309536ea53aad2af478885",
-      "tree_hash": "ef276bfb6c472d61cc8e808b2cae0c4fa5a837a7"
+      "commit": "1d942b4516b1758417e476385ff429fe41f834ba",
+      "tree_hash": "784b2ac69ddd933c0ca09aff2291a7008453e2f5"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "3beb016b99712224e79e9401ecaa06959454a7fc",
-      "tree_hash": "acaaf98fea08e5e3455222fb9764a54255e070af"
+      "commit": "1d942b4516b1758417e476385ff429fe41f834ba",
+      "tree_hash": "d5b258148f40dc0ebbfa97bceeff5cdb539176a1"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",
@@ -128,8 +128,8 @@
     },
     "iphone-control": {
       "source": "github.com/Derrors/iphone-control/skills/iphone-control",
-      "commit": "ea87e71ca45950c7798bff5f63cc6e8e827059e9",
-      "tree_hash": "f2283c28b3c17985dc459b6af887ab1e6edbdf18"
+      "commit": "48d5a798c95386adeec12d38d7de85bf19141a47",
+      "tree_hash": "09afbc4273441a733af77c46b8998649a13a2c52"
     },
     "jujutsu-suki": {
       "source": "github.com/Xerxes-2/jujutsu-suki",
@@ -167,8 +167,8 @@
     },
     "media-use": {
       "source": "github.com/heygen-com/hyperframes/skills/media-use",
-      "commit": "3beb016b99712224e79e9401ecaa06959454a7fc",
-      "tree_hash": "8f926ad28454371b3fd3855ec46568ada24d2596"
+      "commit": "1d942b4516b1758417e476385ff429fe41f834ba",
+      "tree_hash": "af26604251d46778e3476b3591918c2836885bc4"
     },
     "modern-react-guidance": {
       "source": "github.com/adhhamdev/modern-react-guidance",
