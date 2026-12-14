@@ -1,6 +1,6 @@
 {
   "managed": {
-    "agent-desktop": "29d5101612b5eca0088a407d04226e16a2cb907f1fb5250721b1ff232295af22",
+    "agent-desktop": "f010c4cdd5b5e66b50dfa1196739447feeb4333b5a70287066bd4e4d84f0c7ee",
     "architect": "9f68edad5667c53704e23d95d43ddf70505eba38f4f3561903b291ab2784dbd5",
     "arena": "1ceb99b32b564cefbb16945f72a5fe04f0c639d0860e87d2744e9de173b6e37a",
     "atlassian-api-guidelines": "f0e8df55fcd851499c040afe67fb9aa5a9f5a90dbc4a212dd0b5fe383b62800f",
@@ -24,14 +24,14 @@
     "grilling": "b97636c197d5c756bce6cf25303c078e0bab4ccdb32ccd29a65a14f814344cbb",
     "herdr-core": "55bbc95eb6cbf64d1c81383d347b4e9158ec172f900e4cd0abb586e3a29b3d20",
     "how": "d1b6e33fd90c1864e9d924d486962b0aba2a01a7fad88953b06b904e6f9d2583",
-    "hyperframes": "1c5425b1202e4f4326d521be257213929a5dfb7dabbb853b85dbdc0969ad37c9",
-    "hyperframes-cli": "e69a7d6fa89447d70e7816b42e0c221b7771e3f1bb554b265052e4f691096211",
+    "hyperframes": "3061b1de3a6ed0d953d7de04edc236098c51faa6111aaa05d9803de9f96dcd70",
+    "hyperframes-cli": "1eb9a639f89ee8d630304b23b2438eee251d2088e32d8f6193f2eb750696cee8",
     "hyperframes-registry": "ccb2b07f786324e2d3c11a1f27d4f9f78fe0b73b2c2383eef142114190fc2134",
     "in-your-own-words": "c115b910d73a56fdfca584b1718e30d555669e6265c7d68364440f9fa8f8bb97",
     "interface-design": "557eda80351ef7622405e000b1199a3b154b3247301ac1397c17fef72957622b",
     "interrogate": "d640decce7a1b84cc4099f9884987b6e304596f15fd5649916c0e5512ed8ac1f",
     "into": "a1a842ed6a866644fc405d5a722a681d4650e384d0c3ef8c37d4b5b188692291",
-    "iphone-control": "601845fb1bf0a514dd55722db618f4b1fbb8ba7a7f346d5b953230507557e181",
+    "iphone-control": "c2292e0cde7b3add77cbc514678f8bb426f1c472b42db59df8f31689ae5712b1",
     "jujutsu-suki": "a2dc3f96361ad92bd1c38d705e09c2f7673385e22a49938b174f7537a222036b",
     "ketchup": "e56c136bf2d51b004c0c7ea5c3319737998d4f7ffffcb4d8e4390e55ae1b5ba6",
     "ketchup-video": "221305f3afc270dad0a52c596448b51e86367e92e16ae7017e07f0b5b000dcec",
@@ -39,7 +39,7 @@
     "maintain-formal-verification-skill": "7cebac086eadfc9955cb89b68bab0ef8642e37e17a4a372754d4854f86e30a8b",
     "maintain-verification-skill": "d4a51e05341872437bbeb0daee03ead0d20b99fe565c112913354e7b1d648da8",
     "make-bot-ui": "f8d81f63904873459c3c62de7546b3ca2b2734e867577deb72edb3dd7a0e312c",
-    "media-use": "5b97b381792f510ce88efe13d99ed91d89df80fc67b2f655129e723b9c288365",
+    "media-use": "c4be78e4ae4b5ed31cb041362b833920057b618764f8e244aea0631fb86bfee4",
     "modern-css-html-patterns": "2aee59e2a89625466f4ab59f3f2a889454c4d1fa95173ba4145c45223d2f23e1",
     "modern-react-guidance": "68f245791847ac28f95d2b21f95ff3cf97d0102240851b4e34b1fe551985d8c9",
     "modern-web-guidance": "0944fda43883761e1345bc51e4561e791a2c88b2596e845b53188291142c5389",
@@ -93,7 +93,7 @@
     "writing-for-agents": "dc53f07d1f662137317789b9b5d74cfcc26dbcfc15038a7faf676c844d8638e8"
   },
   "mtimes": {
-    "agent-desktop": 1796870390212449204,
+    "agent-desktop": 1797217213329413042,
     "architect": 1795589350122067031,
     "arena": 1795589355019288682,
     "atlassian-api-guidelines": 1793678036690457735,
@@ -117,14 +117,14 @@
     "grilling": 1796870358133493010,
     "herdr-core": 1795402326359966148,
     "how": 1795589348378180748,
-    "hyperframes": 1796872269852832175,
-    "hyperframes-cli": 1796870370247883227,
+    "hyperframes": 1797217199442818961,
+    "hyperframes-cli": 1797217200216671539,
     "hyperframes-registry": 1796708033802381058,
     "in-your-own-words": 1795589351702770660,
     "interface-design": 1794474373474433179,
     "interrogate": 1795589350494657872,
     "into": 1796279501200780059,
-    "iphone-control": 1796708042756506793,
+    "iphone-control": 1797217207107155334,
     "jujutsu-suki": 1794474396934304030,
     "ketchup": 1795589356221441803,
     "ketchup-video": 1795589354595840523,
@@ -132,7 +132,7 @@
     "maintain-formal-verification-skill": 1795589355139337531,
     "maintain-verification-skill": 1795589349005854434,
     "make-bot-ui": 1795589348498994352,
-    "media-use": 1796870367556868750,
+    "media-use": 1797217200548054816,
     "modern-css-html-patterns": 1779857879000000000,
     "modern-react-guidance": 1794474400134895117,
     "modern-web-guidance": 1796708046826747375,
@@ -371,5 +371,5 @@
     "why": "why",
     "writing-for-agents": "writing-for-agents"
   },
-  "updated_at": "2026-12-14T11:43:35.440446+09:00"
+  "updated_at": "2026-12-14T14:05:26.842938+09:00"
 }

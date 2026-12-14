@@ -15,8 +15,8 @@
     "openrouter/deepseek/deepseek-v4.1-flash": "off",
     "google-ai-ultra/gemini-4-neon": "high",
     "google/gemini-4-neon": "high",
-    "google-ai-ultra/gemini-4-hydrogen": "high",
-    "google/gemini-4-hydrogen": "high"
+    "google-ai-ultra/gemini-4-hydrogen": "xhigh",
+    "google/gemini-4-hydrogen": "xhigh"
   },
   "enabledModels": [
     "openai-codex/gpt-6.1-terra",
@@ -45,13 +45,18 @@
   "packages": [
     "npm:@sting8k/pi-vcc",
     "npm:pi-intercom",
-    "npm:pi-openai-fast-mode",
+    "npm:@calesennett/pi-codex-fast",
+    "npm:pi-context-view",
     "npm:pi-seamless-copy",
     "/Users/hj/study/hj-agent-tools"
   ],
+  "pi-codex-fast": {
+    "mode": "fast"
+  },
   "extensions": [
     "/Users/hj/.hindsight/coding-agents/dist/pi.js",
-    "/Users/hj/dot/nix-dots/files/workspace/.config/pi/extensions/minimal-prompt.js"
+    "/Users/hj/dot/nix-dots/files/workspace/.config/pi/extensions/minimal-prompt.js",
+    "/Users/hj/dot/nix-dots/files/workspace/.config/pi/extensions/astra-persistent.js"
   ],
   "lastChangelogVersion": "1.10.0",
   "theme": "dark",
@@ -67,7 +72,6 @@
     "-skills/media-use",
     "-skills/slideshow",
     "-skills/figma",
-    "-skills/socratic-tutor",
     "-skills/setup-pstack",
     "-skills/elixir",
     "-skills/iphone-control",
@@ -80,7 +84,8 @@
   "deviceId": "df451236-3396-4dfc-8308-482aa2450a0b",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@sting8k/pi-vcc\",\"scope\":\"user\"}": "0.13.1",
-    "{\"source\":\"npm:pi-seamless-copy\",\"scope\":\"user\"}": "0.1.0"
+    "{\"source\":\"npm:pi-seamless-copy\",\"scope\":\"user\"}": "0.1.0",
+    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.10.0"
   },
   "terminal": {
     "showTerminalProgress": false
