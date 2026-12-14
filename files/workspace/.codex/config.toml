@@ -1,5 +1,5 @@
-model = "gpt-6.2-sol"
-model_reasoning_effort = "xhigh"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "persistent"
 model_reasoning_summary = "concise"
 personality = 'pragmatic'
 
@@ -276,7 +276,16 @@ trusted_hash = "sha256:a9fbcee47822e79ac8c6ed762a11d191a4bc9c8234efb2235b8b47562
 
 [hooks.state."hj-agent-tools@hj-agent-tools:hooks/hooks.json:session_start:0:0"]
 trusted_hash = "sha256:ec2f39f73e104e8906f7cf373081735e6ba18f88fb6251774de83249b7a4b65f"
-trusted_content_hash = "sha256:c5b1d7ba16f32ebc3e30446d84f6f35e35eb31eaf431c1f9339c856512d06739"
+trusted_content_hash = "sha256:add98aa193bf77fb2b2212127507013424d1637c3dc36200bff8a6cf2abc84e7"
+
+[hooks.state."/Users/hj/.codex/hooks.json:session_start:1:0"]
+trusted_hash = "sha256:6b90b7734a1189d0e0b47d8a17c1583a4de0fad852a05a724cd3b3c4cb2b884e"
+
+[hooks.state."/Users/hj/.codex/hooks.json:user_prompt_submit:1:0"]
+trusted_hash = "sha256:fe77bf87e778bfbb0cdbc9b7af3a8a91b1728fefd3edba6d55d06c3847cd5737"
+
+[hooks.state."/Users/hj/.codex/hooks.json:subagent_start:0:0"]
+trusted_hash = "sha256:6bf650f8bfa0b61802563ba347edab45cc78e2c11a13e49b4bb4e738e0e472c4"
 
 [desktop]
 usePointerCursors = true
