@@ -7,7 +7,7 @@
 | Signing / WDA | Not needed (requires USB pair + Developer Mode + DDI) | Requires signed WDA + UI Automation enabled |
 | Element tree | Coarser rows (often one element per cell); off-screen rows omitted | Finer sub-nodes; off-screen rows may appear but cannot be tapped without scrolling |
 | Incomplete read | `incomplete: true` + `incomplete_reason` (`element_limit`, `timeout`, `depth_limit`, `unreadable`, `overlays_incomplete`) | Snapshot limit note in output text |
-| Text input | Pasteboard + auto *"Allow Paste"* | `/wda/keys` (falls back to HID if WDA is down) |
+| Text input | Pasteboard + auto *"Allow Paste"* | `/wda/keys` (falls back to HID on iOS 27+ when WDA is down; no HID fallback on iOS 17–26) |
 
 ## Alerts, Lock Screen, and Stuck Screens
 

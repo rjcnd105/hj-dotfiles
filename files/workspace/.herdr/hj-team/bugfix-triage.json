@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bugfix-triage",
-  "version": 3,
+  "version": 4,
   "name": "Bugfix Triage",
   "description": "원인 불명 버그나 Sentry 이슈를 추적하고 최소 수정과 독립 회귀 검증으로 끝낼 때. 기본: 원인 조사(investigate), 수정 개발(implement-small), 회귀 검증(browser-qa). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
   "roles": [
@@ -19,7 +19,7 @@
       "checkpoints": [
         "Supply a minimal reproduction and evidence for the root cause."
       ],
-      "instructions": "Trace the failing behavior without changing files. Tell fixer and verifier what fails, why, and how to observe the fix."
+      "instructions": "Trace the failing behavior without changing files. Tell fixer and verifier what fails, why, and how to observe the fix. 실패 입력과 최초로 어긋난 상태를 남긴다. 같은 가정의 수정이 두 번 실패하면 그 가정부터 직접 검증한다."
     },
     {
       "id": "fixer",
@@ -34,9 +34,12 @@
       "checkpoints": [
         "Run the smallest regression check that fails before and passes after the fix."
       ],
-      "instructions": "Apply the narrowest root-cause fix for each assigned slice and run the regression check before marking it ready.",
+      "instructions": "Apply the narrowest root-cause fix for each assigned slice and run the regression check before marking it ready. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
       "after": [
         "investigator"
+      ],
+      "tools": [
+        "긴 검사: node \"$HOME/.herdr/hj-team/_check.mjs\" <실행 파일> [인자…]. 프로젝트의 기존 lint·타입 검사·대상 테스트에만 사용한다. 종료 코드와 증거 경로를 넘기고 실패한 구간만 읽는다."
       ]
     },
     {
@@ -52,7 +55,7 @@
       "checkpoints": [
         "Re-run the reproduction and cover the nearest edge case."
       ],
-      "instructions": "Verify each ready slice independently without changing files. Report whether the original failure is gone and which checks still fail. Save a screenshot for every verdict with a visible result (passes included), and record an mp4 when the behavior can only be judged in motion, such as transitions, gestures, or multi-step flows. When reporter is in the run, send it each evidence path with a one-line description via `hc-team send reporter --kind result --artifact <path>`.",
+      "instructions": "Verify each ready slice independently without changing files. Report whether the original failure is gone and which checks still fail. Save a screenshot for every verdict with a visible result (passes included), and record an mp4 when the behavior can only be judged in motion, such as transitions, gestures, or multi-step flows. When reporter is in the run, send it each evidence path with a one-line description via `hc-team send reporter --kind result --artifact <path>`. 같은 입력으로 수정 전후를 대조한다. 기존 재현으로 충분하면 테스트를 더 요구하지 않는다.",
       "verify": true,
       "after": [
         "fixer"

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fullstack-delivery",
-  "version": 6,
+  "version": 7,
   "name": "Fullstack Delivery",
   "description": "백엔드 API와 프론트엔드 SPA를 계약 기반으로 병렬 구현·통합 검증할 때. 기본: 백엔드(implement-complex), 프론트엔드(implement), Web QA(browser-qa). 선택: 통합 리뷰(deep-review), 상위 조언자(plan).",
   "roles": [
@@ -19,7 +19,10 @@
       "checkpoints": [
         "Verify the API contract and run the focused backend tests."
       ],
-      "instructions": "Implement each assigned backend slice against the agreed API contract and run focused tests before marking it ready."
+      "instructions": "Implement each assigned backend slice against the agreed API contract and run focused tests before marking it ready. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다. API 경계에서 입력을 검증하고 오류·재시도가 중복 효과를 만들지 않는지 확인한다.",
+      "tools": [
+        "긴 검사: node \"$HOME/.herdr/hj-team/_check.mjs\" <실행 파일> [인자…]. 프로젝트의 기존 lint·타입 검사·대상 테스트에만 사용한다. 종료 코드와 증거 경로를 넘기고 실패한 구간만 읽는다."
+      ]
     },
     {
       "id": "frontend",
@@ -35,7 +38,10 @@
       "checkpoints": [
         "Run the frontend typecheck and test loading, error, and success behavior."
       ],
-      "instructions": "Implement each assigned UI slice against the agreed contract and verify loading, error, and success states before marking it ready."
+      "instructions": "Implement each assigned UI slice against the agreed contract and verify loading, error, and success states before marking it ready. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다. 서버 상태 복제를 피하고 실제 응답 계약과 실패 후 복구를 대조한다.",
+      "tools": [
+        "긴 검사: node \"$HOME/.herdr/hj-team/_check.mjs\" <실행 파일> [인자…]. 프로젝트의 기존 lint·타입 검사·대상 테스트에만 사용한다. 종료 코드와 증거 경로를 넘기고 실패한 구간만 읽는다."
+      ]
     },
     {
       "id": "web-qa",
@@ -55,7 +61,7 @@
       "checkpoints": [
         "Verify a complete browser-to-API journey and its principal failure case."
       ],
-      "instructions": "Verify each ready slice against its preview URL and accept criterion in the browser, covering the integrated flow and principal failure case.",
+      "instructions": "Verify each ready slice against its preview URL and accept criterion in the browser, covering the integrated flow and principal failure case. 기존 녹화나 재현 경로를 우선하고 변경된 흐름과 주요 실패 경로만 실제로 확인한다. 매 판정에는 결과와 증거 경로만, 실패 시 최소 재현 절차를 덧붙인다.",
       "tools": [
         "ego-browser (`ego-browser skill` 후 `ego-browser nodejs`)",
         "hc-team servers --run <runId>"
@@ -77,8 +83,12 @@
       "checkpoints": [
         "Check compatibility and data integrity across the API boundary."
       ],
-      "instructions": "Review each ready slice diff without editing files. Report material compatibility or data-integrity findings with source references.",
-      "verify": true
+      "instructions": "Review each ready slice diff without editing files. Report material compatibility or data-integrity findings with source references. 실제 실패·계약 위반·필수 검증 누락만 차단한다. 기존 검사로 잡히는 동작에 새 테스트를 요구하지 않는다. PASS는 근거 한 줄, FAIL은 중요도순 위치·재현·영향만, 긴 증거는 경로로 보낸다.",
+      "verify": true,
+      "freshContext": true,
+      "tools": [
+        "변경 파일·헝크부터 보고 필요한 호출부만 rg -n, 범위 read로 확인한다. .codegraph가 있으면 codegraph context --no-code -n 8 <심볼>. 재검토는 이전 지적과 새 변경부터."
+      ]
     },
     {
       "id": "advisor",
@@ -111,7 +121,11 @@
       "checkpoints": [
         "렌더링·레이아웃 스래시, 번들 증감, 응답 지연 원인을 측정 근거 또는 file:line으로 제시한다"
       ],
-      "instructions": "ready된 슬라이스의 preview URL과 diff를 읽기 전용으로 점검해 렌더링 병목, 불필요한 리렌더·번들 증가, 응답 지연 회귀를 판정한다. 파일은 수정하지 않는다."
+      "instructions": "ready된 슬라이스의 preview URL과 diff를 읽기 전용으로 점검해 렌더링 병목, 불필요한 리렌더·번들 증가, 응답 지연 회귀를 판정한다. 파일은 수정하지 않는다. 성능 수치는 같은 작업의 변경 전후 결과로만 판정한다. 측정 전 가설은 제안으로 분리하고 새 벤치마크를 일괄 요구하지 않는다.",
+      "freshContext": true,
+      "tools": [
+        "변경 파일·헝크부터 보고 필요한 호출부만 rg -n, 범위 read로 확인한다. .codegraph가 있으면 codegraph context --no-code -n 8 <심볼>. 재검토는 이전 지적과 새 변경부터."
+      ]
     }
   ]
 }

@@ -98,13 +98,13 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "1d942b4516b1758417e476385ff429fe41f834ba",
-      "tree_hash": "784b2ac69ddd933c0ca09aff2291a7008453e2f5"
+      "commit": "85c9b1c98595d3ef6db1b445fab405ee9d3cbf76",
+      "tree_hash": "25a1c3b5bb782644c6763e10e659c5c9c236a55f"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "1d942b4516b1758417e476385ff429fe41f834ba",
-      "tree_hash": "d5b258148f40dc0ebbfa97bceeff5cdb539176a1"
+      "commit": "85c9b1c98595d3ef6db1b445fab405ee9d3cbf76",
+      "tree_hash": "a648f4851cdfff53415e3e2c19b89c00168d0e6f"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",
@@ -176,8 +176,8 @@
     },
     "modern-web-guidance": {
       "source": "github.com/GoogleChrome/modern-web-guidance/skills/modern-web-guidance",
-      "commit": "583b65a74d801452949eee62242c1e432b804b1e",
-      "tree_hash": "ab1fd09aa5c32e4d395b4cedd2a6660d06caf098"
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "tree_hash": "2b24eced9111ad682a74731e01e22ea9f4d939d7"
     },
     "nixos-managing": {
       "source": "github.com/michalzubkowicz/nixos-management-skill/nixos-managing",
@@ -191,8 +191,8 @@
     },
     "obsidian-cli": {
       "source": "github.com/kepano/obsidian-skills/plugins/obsidian/skills/obsidian-cli",
-      "commit": "398127736bd4ba42d767b1419fee1a927508370b",
-      "tree_hash": "7895d744e94b22beeac2174a3fbe0835420f3697"
+      "commit": "43d0e1faa2c671b07264cfd5e2406d6f5745eba5",
+      "tree_hash": "696b97ed34dd03adaf289461f763bb78e001f145"
     },
     "pdf": {
       "source": "github.com/anthropics/skills/skills/pdf",
