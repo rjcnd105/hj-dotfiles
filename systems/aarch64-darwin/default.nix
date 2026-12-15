@@ -21,7 +21,14 @@
   # DNS 설정 적용이 실패한다. 파일 소유를 tailscaled에게 넘긴다.
   environment.etc."resolver/ts.net".enable = false;
 
-  environment.systemPath = [ "/opt/homebrew/bin" ];
+  environment.systemPath = lib.mkMerge [
+    [ "/opt/homebrew/bin" ]
+    # 대화형이 아닌 로그인 셸에는 mise activate가 없어 pkg로 설치된 /usr/local/bin의 예전 Node가 먼저 잡힌다.
+    # nix-darwin이 /usr/local/bin을 넣는 순서(1200)보다 앞에, Homebrew보다 뒤에 둔다.
+    # $HOME으로 적어 root 셸의 PATH에 사용자 디렉터리가 고정되지 않게 한다.
+    # bash 로그인 셸은 /etc/profile의 path_helper가 /usr/local/bin을 다시 앞으로 옮겨 이 순서가 유지되지 않을 수 있다.
+    (lib.mkOrder 1100 [ "$HOME/.local/share/mise/shims" ])
+  ];
   system.stateVersion = 6;
 
   environment.variables.HOME = "/Users/${myOptions.userName}";
