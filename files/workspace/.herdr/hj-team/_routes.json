@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-17",
   "models": {
     "pi:google-ai-ultra/gemini-4-hydrogen": {
       "harness": "pi",
@@ -88,9 +88,9 @@
       "command": [
         "pi",
         "--model",
-        "gpt-6.2-sol",
+        "gpt-6.3-astra",
         "--thinking",
-        "high"
+        "medium"
       ],
       "fallbacks": [
         {
@@ -102,8 +102,8 @@
           "effort": "xhigh"
         },
         {
-          "model": "gpt-6.3-astra",
-          "effort": "medium"
+          "model": "gpt-6.2-sol",
+          "effort": "high"
         },
         {
           "model": "claude-opus-5-5",
@@ -122,7 +122,7 @@
           "effort": "medium"
         }
       ],
-      "why": "계약과 범위가 명확한 일상 구현·리팩터링·반복 테스트 루프에서 최고 가성비(창의적 탐색·열린 기획에는 사용하지 않음)"
+      "why": "계약과 범위가 명확한 기능 구현·리팩터링·반복 테스트 워커(GPT-6.3 Astra medium 기준; 소규모 버그 수정은 implement-small, 고난도 상태 머신·3D/백엔드는 implement-complex 사용)"
     },
     "implement-small": {
       "command": [
@@ -268,14 +268,19 @@
       "command": [
         "pi",
         "--model",
-        "gpt-6.3-astra",
+        "gemini-4-neon",
         "--thinking",
-        "high",
-        "--exclude-tools",
-        "edit,write"
+        "high"
       ],
-      "readOnly": true,
       "fallbacks": [
+        {
+          "model": "agy:gemini-4-neon",
+          "effort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
         {
           "model": "claude-fable-5-2",
           "effort": "high"
@@ -285,15 +290,11 @@
           "effort": "xhigh"
         },
         {
-          "model": "pi:google-ai-ultra/gemini-4-neon",
-          "effort": "high"
-        },
-        {
           "model": "gpt-6.2-sol",
           "effort": "xhigh"
         }
       ],
-      "why": "고복잡도 심층 분석·적대적 코드 리뷰·실제 결함 탐지 최상위(과잉 지적 억제를 위해 근거 기반 프롬프트와 이종 모델 교차 권장)"
+      "why": "구현(Astra/Hydrogen)과 이종 모델 교차를 유지하는 적대적 코드 리뷰·회귀·결함 탐지(Pi 소진 시 읽기 전용 플래그 미강제여도 Antigravity Neon으로 1순위 전환, 각 reviewer role의 readOnly·verify 규칙 유지)"
     },
     "light-review": {
       "command": [
