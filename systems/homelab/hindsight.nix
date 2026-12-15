@@ -359,9 +359,17 @@ in
             HINDSIGHT_API_TENANT_EXTENSION = "hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension";
 
             HINDSIGHT_API_LLM_PROVIDER = "openrouter";
-            HINDSIGHT_API_LLM_MODEL = "deepseek/deepseek-v4.1-flash-1017";
+            HINDSIGHT_API_LLM_MODEL = "deepseek/deepseek-v4.1-flash-1214";
+            # tenstorrent/fp8이 fp8 중 최저가($0.05/$0.20, 캐시 $0.001)지만 OpenRouter 공유 풀에서
+            # 간헐적 429가 발생한다. sort=price만 두면 출력이 비싼 featherless/fp8($0.42) 등으로
+            # 폴백되므로, 출력 단가가 낮은 stepfun/fp8·deepinfra/fp8을 우선 폴백으로 고정한다.
             HINDSIGHT_API_LLM_EXTRA_BODY = builtins.toJSON {
               provider = {
+                order = [
+                  "tenstorrent/fp8"
+                  "stepfun/fp8"
+                  "deepinfra/fp8"
+                ];
                 sort = "price";
                 quantizations = [
                   "fp8"
