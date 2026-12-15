@@ -98,13 +98,13 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "85c9b1c98595d3ef6db1b445fab405ee9d3cbf76",
-      "tree_hash": "25a1c3b5bb782644c6763e10e659c5c9c236a55f"
+      "commit": "5cbd5ef030284ca0bcb43fbf746e8427b165b994",
+      "tree_hash": "3947b5555871d13f8b8a0e96c17847b32d8ec0f0"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "85c9b1c98595d3ef6db1b445fab405ee9d3cbf76",
-      "tree_hash": "a648f4851cdfff53415e3e2c19b89c00168d0e6f"
+      "commit": "5cbd5ef030284ca0bcb43fbf746e8427b165b994",
+      "tree_hash": "a67e308427c92b1c77a6c69f5077bd8e92d14e9a"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",

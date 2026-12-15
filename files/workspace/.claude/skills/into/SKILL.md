@@ -1,6 +1,6 @@
 ---
 name: into
-argument-hint: "[pr|codebase|design-doc|paper|concept|video|social-post|community-post|local-file|skill|curriculum|terms|report|issue-create|general] [간단히|자세히|아주 자세히] <자료>"
+argument-hint: "[pr|codebase|design-doc|paper|concept|video|social-post|community-post|local-file|skill|curriculum|terms|report|general] [간단히|자세히|아주 자세히] <자료>"
 description: PR·커밋, GitHub 저장소, 설계 문서(RFC·ADR), 논문(arXiv·PDF), 개념, 영상(YouTube), X·스레드 글, 커뮤니티 글(HN·Reddit·GeekNews), 코드·설정·프롬프트 파일 하나('이 파일 뭐 하는 거야'도), 에이전트 스킬, 에이전트가 준 긴 답('이 답 안 읽혀, 다시 정리해줘')을 설명·정리·요약·시각화해 달라거나 도메인 전문가 커리큘럼을 짜 달라고 할 때, 내가 만드는 것이나 낱말 목록의 전문 용어를 배우려 할 때('이걸 전문가는 뭐라고 불러', `/reframe`과 함께 쳐도), 끝난 작업의 보고서를 쓸 때 다른 스킬보다 먼저 쓴다. 자료 종류에 맞는 뼈대(무엇을 어떤 순서로)를 하나 고른다. 말투(ASD-STE100)나 모양(visualize, 슬라이드, 퀴즈, 쇼츠·롱폼 대본)을 함께 말해도 먼저 이 뼈대로 내용을 잡고 그 말투와 그 스킬로 만든다. 예 - '이 PR 설명해줘', 'codex github를 visualize해줘', '/visualize <논문>', '이 논문 정리해줘', 'into 저장소 자세히', 'into 용어로 이 낱말들 알려줘'. 코드를 고치는 일, 자료 없이 숫자나 생각만 그리는 일, 자료를 가리키지 않은 짧은 질문에는 쓰지 않는다.
 ---
 
@@ -36,7 +36,6 @@ description: PR·커밋, GitHub 저장소, 설계 문서(RFC·ADR), 논문(arXiv
 | 도메인 전문가 과정 | 커리큘럼, "전문가가 되고 싶어" | [curriculum](formats/curriculum.md) |
 | 용어 | 내가 만드는 것을 전문가가 부르는 이름, 배울 낱말 목록, `/reframe` | [terms](formats/terms.md) |
 | 작업 보고서 | 끝난 작업(티켓·슬라이스)의 결과와 증거를 보고서로 씀, 팀 reporter | [report](formats/report.md) |
-| Jira 티켓 | 새로 만들 티켓의 제목과 본문 | [issue-create](formats/issue-create.md) |
 | 그 밖·에이전트 답 | 위에 없는 글, 방금 받은 답, 로그·보고서 | [general](formats/general.md) |
 
 사용자가 포맷 이름을 말하면 그것이 먼저다. 둘 다 맞으면 주소와 파일이 가리키는 쪽을 고른다. 낱말을 배우겠다고 하면 그 낱말이 X 글이나 문서에 실려 있어도 용어 포맷이다.
