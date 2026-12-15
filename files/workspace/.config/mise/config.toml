@@ -168,6 +168,10 @@ version = "latest"
 [tools."cargo:pdf-inspector"]
 version = "latest"
 
+[tools.ast-grep]
+version = "0.51.4"
+postinstall = { run = 'mkdir -p "$HOME/.local/bin" && ln -sfn "$MISE_TOOL_INSTALL_PATH/ast-grep" "$HOME/.local/bin/ast-grep"', when = "always" }
+
 [tools."aqua:colbymchenry/codegraph"]
 version = "latest"
 # Non-login agent sub-sessions (e.g. hc) have ~/.local/bin in PATH without mise shims.
