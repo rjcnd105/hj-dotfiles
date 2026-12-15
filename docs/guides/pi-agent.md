@@ -50,6 +50,14 @@ ps-frontend-admin처럼 Node 22.14를 고정한 저장소에서는 PATH의 `node
 
 기본 대화는 `openai/gpt-6.2-sol`/`xhigh`이고, 기본 대화가 계획·구현·검증을 직접 맡는다. `pi-subagents`는 2026-12-08에 뺐다. 확장 하나로 시작 시간이 0.3~0.5초 늘었고, Pi 안에서 하위 에이전트를 띄우는 도구는 이제 없다.
 
+### 필요할 때만 불러오기
+
+Pi에서는 `ego-recorder`, `game-po-async`, `grilling`, `hindsight-coding-agent`, `input-replay`, `pdf`, `socratic-tutor`를 기본 모델 입력에서 뺀다. 명령 목록에는 남으므로 `/skill:pdf 보고서.pdf 요약해 줘`처럼 호출한다.
+
+Gemini 앱에 직접 질문할 때는 `/ask-gemini <질문>`을 쓴다. Pi 모델에 도구를 맡기려면 메시지 첫 단어로 `ask_gemini` 또는 `hindsight_diagnose`를 적는다. 해당 요청이 끝나면 다음 요청에서 도구 설명이 빠진다.
+
+[minimal-prompt.js](../../files/workspace/.config/pi/extensions/minimal-prompt.js)는 Hindsight의 빈 페이지 안내만 모델 요청에서 제외한다. 실제 페이지 안내, 자동 주입된 기억, 세션 원본은 그대로 둔다.
+
 ## 확인 기록 (2026-12-10)
 
 `files/workspace/.config/pi/extensions/minimal-prompt.js`를 추가해 `settings.json`의 `extensions`에 연결했다. `before_agent_start`에서 no-pages 뱅크에 불필요한 Hindsight 도구 5개(`hindsight_search_pages`, `hindsight_list_pages`, `hindsight_read_page`, `hindsight_capture_initiative`, `hindsight_sync_status`)를 `selectedTools`에서 제외하고, 작업 디렉터리 상위에 `.jj`가 없을 때만 `jj` 스킬을 프롬프트 목록에서 뺀다(`/skill:jj` 수동 호출은 유지). 함께 `settings.json`에서 실사용 0~4회 스킬 12개를 제외하고 `google-ai-ultra/gemini-4-neon` 기본 추론 강도를 `high`로 고정했으며, `APPEND_SYSTEM.md`에서 제거된 `pi-subagents` 잔재 문구와 중복 Hindsight 지침을 압축했다.

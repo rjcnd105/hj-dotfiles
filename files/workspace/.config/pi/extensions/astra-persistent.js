@@ -1,4 +1,5 @@
 import { setTimeout as wait } from "node:timers/promises";
+import { currentToolDeclarations } from "../tool-history.js";
 
 const KEY = "astra-persistent";
 const MODEL = "gpt-6.3-astra";
@@ -114,26 +115,11 @@ export default function (pi) {
     },
   });
 
-  // Pi replays old tool patches across model changes. Keep only the latest
-  // active clock declaration, never editing actual calls or their results.
+  const clockTools = new Set([CLOCK.name]);
   pi.on("context_with_system", ({ messages }, ctx) => {
-    let keep = active && supports(ctx.model) && pi.getActiveTools().includes(CLOCK.name);
-    let filtered;
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const message = messages[i];
-      if (message.role !== "system") continue;
-      for (const field of ["toolsAdded", "toolsRemoved"]) {
-        const tools = message[field];
-        if (!tools?.some(t => t.name === CLOCK.name)) continue;
-        if (field === "toolsAdded" && keep) {
-          keep = false;
-          continue;
-        }
-        filtered ??= messages.slice();
-        filtered[i] = { ...filtered[i], [field]: tools.filter(t => t.name !== CLOCK.name) };
-      }
-    }
-    if (filtered) return { messages: filtered };
+    const enabled = active && supports(ctx.model) ? pi.getActiveTools() : [];
+    const request = currentToolDeclarations(messages, clockTools, enabled);
+    if (request !== messages) return { messages: request };
   });
 
   pi.on("before_provider_request", ({ payload }, ctx) => {
