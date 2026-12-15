@@ -47,7 +47,8 @@
     "npm:@calesennett/pi-codex-fast",
     "npm:pi-context-view",
     "npm:pi-seamless-copy",
-    "/Users/hj/study/hj-agent-tools"
+    "/Users/hj/study/hj-agent-tools",
+    "npm:@tifan/pi-inline-skills@1.0.8"
   ],
   "pi-codex-fast": {
     "mode": "fast"
