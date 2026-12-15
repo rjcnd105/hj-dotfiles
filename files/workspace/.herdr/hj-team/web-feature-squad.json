@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "web-feature-squad",
-  "version": 9,
+  "version": 11,
   "name": "Web Feature Squad",
   "description": "범용 웹 기능을 구현하고 실제 브라우저 QA와 적대적 코드 리뷰를 병렬로 돌릴 때. 기본: 프론트엔드 개발(implement, 영역별 1~N), Web QA(browser-qa)·코드 리뷰어(deep-review)는 모든 개발 슬라이스를 공용 검토. 선택: 디자이너(ux-ideate), 상위 조언자(plan), 작업 보고서(report).",
   "poNotify": "digest",
@@ -28,9 +28,12 @@
       "checkpoints": [
         "Run the project's typecheck and focused unit tests."
       ],
-      "instructions": "Implement each assigned slice within the ownership scope and run focused checks before marking it ready. When the parent scales dev (dev-2…), edit only your assigned files. You share one checkout, so report errors in another dev's files to that dev and the parent instead of fixing them. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
+      "instructions": "Implement each assigned slice within the ownership scope and run focused checks before marking it ready. When the parent scales dev (dev-2…), edit only your assigned files. You share one checkout, so report errors in another dev's files to that dev and the parent instead of fixing them. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hc-team ready로 보고한다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
       "tools": [
         "@project-checks"
+      ],
+      "skills": [
+        "occam"
       ]
     },
     {

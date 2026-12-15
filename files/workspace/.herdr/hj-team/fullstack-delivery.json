@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fullstack-delivery",
-  "version": 8,
+  "version": 10,
   "name": "Fullstack Delivery",
   "description": "백엔드 API와 프론트엔드 SPA를 계약 기반으로 병렬 구현·통합 검증할 때. 기본: 백엔드(implement-complex), 프론트엔드(implement), Web QA(browser-qa). 선택: 통합 리뷰(deep-review), 상위 조언자(plan).",
   "roles": [
@@ -38,9 +38,12 @@
       "checkpoints": [
         "Run the frontend typecheck and test loading, error, and success behavior."
       ],
-      "instructions": "Implement each assigned UI slice against the agreed contract and verify loading, error, and success states before marking it ready. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다. 서버 상태 복제를 피하고 실제 응답 계약과 실패 후 복구를 대조한다.",
+      "instructions": "Implement each assigned UI slice against the agreed contract and verify loading, error, and success states before marking it ready. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hc-team ready로 보고한다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다. 서버 상태 복제를 피하고 실제 응답 계약과 실패 후 복구를 대조한다.",
       "tools": [
         "@project-checks"
+      ],
+      "skills": [
+        "occam"
       ]
     },
     {
