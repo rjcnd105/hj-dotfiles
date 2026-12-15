@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "motion-interaction-lab",
-  "version": 3,
+  "version": 4,
   "name": "모션·인터랙션 랩 (변형 구현 · 제스처 재현 · 감각 리뷰)",
   "description": "UI 모션·전환·제스처 변형안을 구현하고 실제 휠·트랙패드·터치 재현과 감각 리뷰로 비교·선택할 때. 기본: 모션 개발(creative-dev, 변형별 1~N), 제스처 QA(browser-qa)·모션 크리틱(design-review)은 모든 변형을 공용 비교. 선택: 성능·번들 리뷰(light-review).",
   "roles": [
@@ -26,7 +26,7 @@
       "instructions": "태스크와 프로젝트 오버레이에 정의된 목표에 맞춰 인터랙션 변형안을 구현하고, 변형별 시간·곡선·진입/퇴장 속도 차이를 1~2문장으로 요약한다. 완료 후 확인할 URL·변형 id·제스처를 gesture-qa에, 요약을 motion-critic에 보낸다. 피드백 반영 시 기존 비교안을 덮지 않고 파생안으로 분리한다. parent가 변형 방향별로 motion-dev를 늘리면(motion-dev-2…) 맡은 변형의 파일·플래그만 고친다. 같은 체크아웃이라 변형 목록처럼 함께 쓰는 파일은 parent가 정한 한 인스턴스만 고친다. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
       "scalable": true,
       "tools": [
-        "긴 검사: node \"$HOME/.herdr/hj-team/_check.mjs\" <실행 파일> [인자…]. 프로젝트의 기존 lint·타입 검사·대상 테스트에만 사용한다. 종료 코드와 증거 경로를 넘기고 실패한 구간만 읽는다."
+        "@project-checks"
       ]
     },
     {
@@ -95,7 +95,9 @@
       "verify": true,
       "freshContext": true,
       "tools": [
-        "변경 파일·헝크부터 보고 필요한 호출부만 rg -n, 범위 read로 확인한다. .codegraph가 있으면 codegraph context --no-code -n 8 <심볼>. 재검토는 이전 지적과 새 변경부터."
+        "변경 파일·헝크부터, 재검토는 이전 지적과 새 변경부터.",
+        "@review-tools",
+        "@project-checks"
       ]
     }
   ]

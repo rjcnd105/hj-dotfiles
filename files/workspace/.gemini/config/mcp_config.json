@@ -1,5 +1,9 @@
 {
 	"mcpServers": {
+		"hc-team": {
+			"command": "hc-team",
+			"args": ["mcp"]
+		},
 		"hindsight": {
 			"command": "node",
 			"args": [

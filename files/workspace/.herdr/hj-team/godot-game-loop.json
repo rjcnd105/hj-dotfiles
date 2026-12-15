@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "godot-game-loop",
-  "version": 5,
+  "version": 6,
   "name": "Godot 게임 개발 루프 (구현 · 플레이 QA · 픽셀 아트)",
   "description": "Godot 게임플레이를 병렬로 구현하고 플레이 QA·코드 리뷰·아트 디렉팅/검수를 받을 때. 기본: 개발, QA, 코드 리뷰, 픽셀 아트, 아트 디렉터.",
   "po": "권장 실행: --roles gameplay-dev=3,game-qa=2,code-reviewer,pixel-artist,art-director. 아티스트의 ready는 아트 디렉터(art-director)에게만 간다. 새 그래픽·UI 방향이 필요하면 제작 전 art-director에게 기승인 기준선 기반 디렉팅을 먼저 받을 수 있다. art-director가 AI slop·시각 통일성·기승인 미감 계승을 통과시킨 동일 개정본과 증거 묶음으로 ready를 보낸 경우에만 한 개발자가 연결한다. 수정·증거 부족은 아티스트에게 돌려보내고 개발에 넘기지 않는다. 개발자에게 겹치지 않는 경로와 수락 조건을 hc-team send --accept로 하나씩 배정한다. ready가 오면 개발자 번호와 무관하게 QA 둘과 코드·품질 리뷰어가 같은 slice를 자동 검증한다. QA 첫째는 단일 게임 창과 입력, 둘째는 상태·회귀와 기존 증거를 담당한다. 창이 필요한 일은 첫째에게만 맡긴다. 판정·결과가 오면 빈 개발자에게 다음 승인 작업을 배정한다. 차단된 일은 선행 산출물·후속 담당을 표시하고, 빈 대기열을 채우려고 일을 만들지 않는다. ready·결과·차단 이벤트마다 어느 역할 앞에 독립 작업이 밀렸는지 본다. 기존 작업자를 먼저 재사용하고, 부족한 역할만 PO가 추가 승인 없이 보강한다. 개발은 scalable 인스턴스를, 아트는 서로 다른 원본의 같은 모델 작업자를 쓴다. QA·품질 리뷰 보강은 같은 모델·추론 강도의 조사 작업자에게 서로 다른 slice나 증거를 나누고 기존 담당자가 최종 verdict를 낸다. 검증자 전원에게 같은 일을 복제하지 않는다. 단일 창·같은 파일·원화 인도·사람의 결정 대기는 병렬화 대상이 아니다. 대기가 풀리면 추가 배정을 멈춘다.",
@@ -13,7 +13,7 @@
       "scalable": true,
       "tools": [
         "godot-ai MCP (씬·노드·스크립트·테스트 실행)",
-        "긴 검사: node \"$HOME/.herdr/hj-team/_check.mjs\" <실행 파일> [인자…]. 프로젝트의 기존 lint·타입 검사·대상 테스트에만 사용한다. 종료 코드와 증거 경로를 넘기고 실패한 구간만 읽는다."
+        "@project-checks"
       ],
       "after": [
         "art-director"
@@ -81,7 +81,9 @@
       "route": "deep-review",
       "freshContext": true,
       "tools": [
-        "변경 파일·헝크부터 보고 필요한 호출부만 rg -n, 범위 read로 확인한다. .codegraph가 있으면 codegraph context --no-code -n 8 <심볼>. 재검토는 이전 지적과 새 변경부터."
+        "변경 파일·헝크부터, 재검토는 이전 지적과 새 변경부터.",
+        "@review-tools",
+        "@project-checks"
       ]
     },
     {

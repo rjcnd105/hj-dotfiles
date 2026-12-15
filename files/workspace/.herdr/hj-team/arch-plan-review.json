@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "arch-plan-review",
-  "version": 3,
+  "version": 4,
   "name": "설계 계획 · 구현 · 적대적 코드 리뷰",
   "description": "구조 변경, 신규 모듈 설계, 복잡한 리팩터링을 계획 → 구현 → 이종 모델 리뷰 순으로 안전하게 끝낼 때. 기본: 아키텍트(team-lead), 구현(implement-complex), 적대적·최적화 리뷰어(ideate-optimize).",
   "roles": [
@@ -39,7 +39,7 @@
         "architect"
       ],
       "tools": [
-        "긴 검사: node \"$HOME/.herdr/hj-team/_check.mjs\" <실행 파일> [인자…]. 프로젝트의 기존 lint·타입 검사·대상 테스트에만 사용한다. 종료 코드와 증거 경로를 넘기고 실패한 구간만 읽는다."
+        "@project-checks"
       ]
     },
     {
@@ -64,7 +64,9 @@
       ],
       "freshContext": true,
       "tools": [
-        "변경 파일·헝크부터 보고 필요한 호출부만 rg -n, 범위 read로 확인한다. .codegraph가 있으면 codegraph context --no-code -n 8 <심볼>. 재검토는 이전 지적과 새 변경부터."
+        "변경 파일·헝크부터, 재검토는 이전 지적과 새 변경부터.",
+        "@review-tools",
+        "@project-checks"
       ]
     }
   ]

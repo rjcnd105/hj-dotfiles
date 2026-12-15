@@ -3,7 +3,7 @@
 - For execution subagents when no subagent model is configured, use the newest
   `gpt-*-sol` model the runtime lists with `high` reasoning.
 
-<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=f911aa6c5b2e46d7 -->
+<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=ca00ba738eb9bed4 -->
 # Personal Agent Guide
 
 ## Communication
@@ -34,6 +34,15 @@
 - Infer routine details. Ask only when a missing choice materially changes the
   outcome, design, or required authority, and first finish the authorized work
   that makes the question concrete.
+- Queue decisions only the user can make in 결정함, even outside a team.
+  Use hc-team's `team_human` tool (`action: "ask"`) or pipe the same JSON
+  to `hc-team human mcp --json`. Give the question, context, options with
+  `label`, `gain`, `cost`, `next`, `revert`, a recommendation and its reason.
+  Use `whilePending: "hold"` for permission, access or irreversible steps.
+  Continue independent work. Check `action: "get"` with the returned `id`
+  before proceeding; only an explicit answer grants permission. Requests for
+  explanation or discussion are not answers. An ADE `::decision` already
+  creates a card. If the tool and CLI are unavailable, ask in chat.
 - Get a go-ahead before these, unless the request already names the action:
   pushing or merging; opening, commenting on, or closing a PR or issue; sending
   a Slack, Jira, Confluence, or email message; deploying to or changing a live
