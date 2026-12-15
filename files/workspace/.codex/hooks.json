@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^request_user_input$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook codex 2>/dev/null || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [
@@ -16,6 +28,15 @@
             "type": "command",
             "command": "node \"$HOME/.agents/model-instructions/hook.mjs\" codex",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook codex 2>/dev/null || true",
+            "timeout": 8
           }
         ]
       }
