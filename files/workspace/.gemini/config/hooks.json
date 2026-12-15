@@ -24,6 +24,27 @@
       }
     ]
   },
+  "decision-inbox": {
+    "PreToolUse": [
+      {
+        "matcher": "^ask_question$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook agy 2>/dev/null || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook agy 2>/dev/null || true",
+        "timeout": 8
+      }
+    ]
+  },
   "protected-push-guard": {
     "PreToolUse": [
       {

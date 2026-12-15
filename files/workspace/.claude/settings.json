@@ -134,6 +134,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "^AskUserQuestion$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook claude 2>/dev/null || true",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -152,6 +162,15 @@
             "type": "command",
             "command": "node \"$HOME/.agents/model-instructions/hook.mjs\" claude",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook claude 2>/dev/null || true",
+            "timeout": 8
           }
         ]
       }

@@ -1,3 +1,18 @@
 {
-  "version": 1
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook cursor 2>/dev/null || true",
+        "timeout": 8
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook cursor 2>/dev/null || true",
+        "matcher": "^AskQuestion$",
+        "timeout": 15
+      }
+    ]
+  }
 }
