@@ -96,6 +96,28 @@ let
   retainInstructions = lib.strings.trim (builtins.readFile ./hindsight-retain-instructions.txt);
   reflectMission = lib.strings.trim (builtins.readFile ./hindsight-reflect-mission.txt);
 
+  # 2026-12-17 실측: 본문 prefix cache 96.3%·uptime 100%가 확인된 modelrun/fp4 →
+  # pearl-research/fp4 → deepinfra/fp8 순으로 라우팅하고, max_price로 업스트림 단가 급등을 막는다.
+  # (stepfun/fp8·together/spot은 연속 턴 본문 캐시 0%, tenstorrent/fp8은 입력 $0.20으로 인상)
+  openrouterProvider = {
+    order = [
+      "modelrun/fp4"
+      "pearl-research/fp4"
+      "deepinfra/fp8"
+    ];
+    sort = "price";
+    quantizations = [
+      "fp4"
+      "fp8"
+      "fp16"
+      "bf16"
+    ];
+    max_price = {
+      prompt = 0.10;
+      completion = 0.32;
+    };
+  };
+
   secretsFile = ../../secrets/homelab/secrets.yaml;
 in
 {
@@ -360,27 +382,18 @@ in
 
             HINDSIGHT_API_LLM_PROVIDER = "openrouter";
             HINDSIGHT_API_LLM_MODEL = "deepseek/deepseek-v4.1-flash-1214";
-            # tenstorrent/fp8이 fp8 중 최저가($0.05/$0.20, 캐시 $0.001)지만 OpenRouter 공유 풀에서
-            # 간헐적 429가 발생한다. sort=price만 두면 출력이 비싼 featherless/fp8($0.42) 등으로
-            # 폴백되므로, 출력 단가가 낮은 stepfun/fp8·deepinfra/fp8을 우선 폴백으로 고정한다.
             HINDSIGHT_API_LLM_EXTRA_BODY = builtins.toJSON {
-              provider = {
-                order = [
-                  "tenstorrent/fp8"
-                  "stepfun/fp8"
-                  "deepinfra/fp8"
-                ];
-                sort = "price";
-                quantizations = [
-                  "fp8"
-                  "fp16"
-                  "bf16"
-                ];
+              provider = openrouterProvider;
+            };
+            # retain은 OpenAI식 reasoning_effort="low"가 OpenRouter DeepSeek에서 효과가 없었고
+            # 1214에서 slow 호출 평균 thoughts 2,078(출력의 79%)까지 커졌다. retain에만 OpenRouter
+            # reasoning.max_tokens=256 상한을 걸고, 병합 판단이 걸린 통합·reflect는 기본값을 유지한다.
+            HINDSIGHT_API_RETAIN_LLM_EXTRA_BODY = builtins.toJSON {
+              provider = openrouterProvider;
+              reasoning = {
+                max_tokens = 256;
               };
             };
-            # fact 추출은 단순 구조화 작업인데 reasoning 토큰이 출력보다 많았다(11-27~12-08 느린 호출 실측
-            # thoughts 2.3M vs 출력 1.7M). retain만 낮추고, 병합 판단이 걸린 통합은 기본값을 유지한다.
-            HINDSIGHT_API_RETAIN_LLM_REASONING_EFFORT = "low";
             HINDSIGHT_API_SKIP_LLM_VERIFICATION = "true";
 
             HINDSIGHT_API_EMBEDDINGS_PROVIDER = "openai";

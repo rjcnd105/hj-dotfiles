@@ -8,7 +8,7 @@ Claude Code, Codex, pi, Antigravity가 공유하는 장기 기억 서버다. 용
 |---|---|---|
 | 서버 | `systems/homelab/hindsight.nix` | Hindsight API 1.3.1-slim 컨테이너(`text2date` `hs-date-1` 포함), 외부 Vulkan 리랭커(`KURE-Reranker-nano`), 공유 PostgreSQL의 `hindsight` DB(pgvector) |
 | 임베딩 | 같은 파일 | llama.cpp로 KURE-v3 서빙, 앞단 프록시가 1,024차원으로 절단 |
-| LLM | 같은 파일 | OpenRouter `deepseek/deepseek-v4.1-flash-1214` (retain의 사실 추출, reflect). `HINDSIGHT_API_LLM_EXTRA_BODY`로 `tenstorrent/fp8` 우선, 폴백 `stepfun/fp8`·`deepinfra/fp8` 및 fp8 이상 최저가 라우팅 |
+| LLM | 같은 파일 | OpenRouter `deepseek/deepseek-v4.1-flash-1214` (retain의 사실 추출, reflect). `modelrun/fp4`→`pearl-research/fp4`→`deepinfra/fp8` 순 + `max_price`($0.10/$0.32) 상한, retain만 `reasoning.max_tokens=256` 적용 |
 | 공개 경로 | 같은 파일 | Caddy(loopback) → cloudflared. 인증은 Hindsight API 키 |
 | 백업 | `systems/homelab/backup.nix` | 야간 논리 덤프에 `hindsight` DB 포함 |
 | 클라이언트 | `homes/workspace/hindsight.nix` | `@vectorize-io/hindsight-coding-agents` 0.9.1을 store에 고정, 설정은 sops로 렌더 |
