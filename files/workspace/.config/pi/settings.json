@@ -44,7 +44,6 @@
   },
   "packages": [
     "npm:@sting8k/pi-vcc",
-    "npm:pi-intercom",
     "npm:@calesennett/pi-codex-fast",
     "npm:pi-context-view",
     "npm:pi-seamless-copy",
