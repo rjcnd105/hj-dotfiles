@@ -385,13 +385,13 @@ in
             HINDSIGHT_API_LLM_EXTRA_BODY = builtins.toJSON {
               provider = openrouterProvider;
             };
-            # retain은 OpenAI식 reasoning_effort="low"가 OpenRouter DeepSeek에서 효과가 없었고
-            # 1214에서 slow 호출 평균 thoughts 2,078(출력의 79%)까지 커졌다. retain에만 OpenRouter
-            # reasoning.max_tokens=256 상한을 걸고, 병합 판단이 걸린 통합·reflect는 기본값을 유지한다.
+            # retain은 OpenAI식 reasoning_effort="low"와 OpenRouter reasoning.max_tokens 모두
+            # DeepSeek V4.1 Flash에서 추론을 억제하지 못했다(1214 slow 호출 평균 thoughts 2,078).
+            # retain에만 reasoning.enabled=false를 적용하고, 병합 판단이 걸린 통합·reflect는 기본값을 유지한다.
             HINDSIGHT_API_RETAIN_LLM_EXTRA_BODY = builtins.toJSON {
               provider = openrouterProvider;
               reasoning = {
-                max_tokens = 256;
+                enabled = false;
               };
             };
             HINDSIGHT_API_SKIP_LLM_VERIFICATION = "true";
