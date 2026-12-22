@@ -1,0 +1,1065 @@
+// Native low-memory (~8 MB RSS) macOS daemon for fold-sync v3-nano.
+//
+// Architecture:
+//   - Listens on TCP 0.0.0.0:<port> (only accepts Tailscale 100.64.0.0/10 & 127.0.0.1 peers)
+//     with mutual HMAC-SHA256 challenge-response authentication.
+//   - Raw binary framed protocol (0% Base64 overhead, zero temp files on Fold).
+//   - Lazy Pasteboard (NSPasteboardItemDataProvider): registers Fold JPEG/PNG images in 0 ms
+//     and converts to PNG only on demand if the pasting app requests public.png.
+//   - Zero persistent adb child process while Fold is connected.
+//   - Self-healing bootstrapper: if Fold does not connect within 5s, probes via ADB, pushes
+//     content-hashed fold-watch + FoldClipBridge + pinned scrcpy-server-v5.1, discovers dynamic
+//     IClipboard transaction code, and launches fold-watch as a detached ~1 MB PSS daemon.
+
+#import <AppKit/AppKit.h>
+#import <CommonCrypto/CommonDigest.h>
+#import <CommonCrypto/CommonHMAC.h>
+#import <Foundation/Foundation.h>
+#import <ImageIO/ImageIO.h>
+#import <Security/Security.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <arpa/inet.h>
+#import <ifaddrs.h>
+#import <netinet/in.h>
+#import <netinet/tcp.h>
+#import <poll.h>
+#import <signal.h>
+#import <stdatomic.h>
+#import <sys/socket.h>
+#import <unistd.h>
+
+static NSString *const kFromFoldMarker = @"com.hj.fold-sync.from-fold";
+static const NSUInteger kMaxTextBytes = 1 * 1024 * 1024;
+static const NSUInteger kMaxImageBytes = 15 * 1024 * 1024;
+static const NSUInteger kMaxRawTiffBytes = 64 * 1024 * 1024;
+static const uint32_t kMaxFrameBytes = 15 * 1024 * 1024 + 256;
+static const int kHeartbeatSec = 30;
+static const int kReadTimeoutSec = 90;
+static const NSTimeInterval kOfflineNotifyAfterSec = 180.0;
+
+enum {
+    MSG_AUTH_CHALLENGE = 0x01,
+    MSG_AUTH_RESPONSE  = 0x02,
+    MSG_AUTH_OK        = 0x03,
+    MSG_PING           = 0x04,
+    MSG_PONG           = 0x05,
+    MSG_OTA_BRIDGE     = 0x07,
+    MSG_OTA_WATCH      = 0x08,
+    MSG_OTA_ACK        = 0x09,
+    MSG_FOLD_TEXT      = 0x10,
+    MSG_FOLD_IMG       = 0x11,
+    MSG_MAC_TEXT       = 0x20,
+    MSG_MAC_IMG        = 0x21,
+    MSG_ERR            = 0x30,
+};
+
+static atomic_bool gStopRequested = false;
+
+static void handleSignal(int sig) {
+    (void)sig;
+    atomic_store(&gStopRequested, true);
+}
+
+static void logMsg(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
+static void logMsg(NSString *fmt, ...) {
+    @autoreleasepool {
+        va_list ap;
+        va_start(ap, fmt);
+        NSString *msg = [[NSString alloc] initWithFormat:fmt arguments:ap];
+        va_end(ap);
+
+        time_t now = time(NULL);
+        struct tm tmBuf;
+        localtime_r(&now, &tmBuf);
+        char ts[32];
+        strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", &tmBuf);
+        fprintf(stdout, "[%s] %s\n", ts, msg.UTF8String);
+        fflush(stdout);
+    }
+}
+
+static NSString *sha256Hex(NSData *data) {
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
+    NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) {
+        [hex appendFormat:@"%02x", digest[i]];
+    }
+    return hex;
+}
+
+static BOOL isPngData(NSData *data) {
+    if (data.length < 8) return NO;
+    const unsigned char *b = data.bytes;
+    return b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+}
+
+static BOOL isJpegData(NSData *data) {
+    if (data.length < 3) return NO;
+    const unsigned char *b = data.bytes;
+    return b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+}
+
+static NSData *encodeImageToPng(NSData *rawData) {
+    if (!rawData || rawData.length < 12) return nil;
+    if (isPngData(rawData)) return rawData;
+
+    CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)rawData, NULL);
+    if (!src) return nil;
+    CGImageRef cgImg = CGImageSourceCreateImageAtIndex(src, 0, NULL);
+    CFRelease(src);
+    if (!cgImg) return nil;
+
+    NSMutableData *pngData = [NSMutableData data];
+    CGImageDestinationRef dst = CGImageDestinationCreateWithData(
+        (__bridge CFMutableDataRef)pngData, (__bridge CFStringRef)UTTypePNG.identifier, 1, NULL);
+    BOOL ok = NO;
+    if (dst) {
+        CGImageDestinationAddImage(dst, cgImg, NULL);
+        ok = CGImageDestinationFinalize(dst);
+        CFRelease(dst);
+    }
+    CGImageRelease(cgImg);
+
+    if (!ok || pngData.length == 0 || pngData.length > kMaxImageBytes) {
+        return nil;
+    }
+    return pngData;
+}
+
+static BOOL hasSensitiveOrMarkerType(NSArray<NSPasteboardType> *types) {
+    static NSSet<NSString *> *blocked = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        blocked = [NSSet setWithArray:@[
+            kFromFoldMarker,
+            @"org.nspasteboard.ConcealedType",
+            @"org.nspasteboard.TransientType",
+            @"org.nspasteboard.AutoGeneratedType",
+            @"com.agilebits.onepassword",
+            @"com.apple.is-remote-clipboard"
+        ]];
+    });
+    for (NSPasteboardType t in types) {
+        if ([blocked containsObject:t]) return YES;
+    }
+    return NO;
+}
+
+static BOOL isAllowedPeerAddr(uint32_t addrHostOrder) {
+    // 100.64.0.0/10 (Tailscale CGNAT) or 127.0.0.0/8 (loopback)
+    return ((addrHostOrder & 0xFFC00000u) == 0x64400000u) ||
+           ((addrHostOrder & 0xFF000000u) == 0x7F000000u);
+}
+
+static NSString *findLocalTailscaleIPv4(void) {
+    struct ifaddrs *ifaddr = NULL;
+    if (getifaddrs(&ifaddr) != 0 || !ifaddr) return nil;
+    NSString *found = nil;
+    for (struct ifaddrs *p = ifaddr; p != NULL; p = p->ifa_next) {
+        if (!p->ifa_addr || p->ifa_addr->sa_family != AF_INET) continue;
+        struct sockaddr_in *sin = (struct sockaddr_in *)p->ifa_addr;
+        uint32_t h = ntohl(sin->sin_addr.s_addr);
+        if ((h & 0xFFC00000u) == 0x64400000u) {
+            char buf[INET_ADDRSTRLEN];
+            if (inet_ntop(AF_INET, &sin->sin_addr, buf, sizeof(buf))) {
+                found = [NSString stringWithUTF8String:buf];
+                break;
+            }
+        }
+    }
+    freeifaddrs(ifaddr);
+    return found;
+}
+
+static BOOL writeAllFd(int fd, const void *buf, size_t len) {
+    const uint8_t *p = (const uint8_t *)buf;
+    size_t sent = 0;
+    while (sent < len) {
+        ssize_t n = write(fd, p + sent, len - sent);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            return NO;
+        }
+        if (n == 0) return NO;
+        sent += (size_t)n;
+    }
+    return YES;
+}
+
+static BOOL readAllTimeoutFd(int fd, void *buf, size_t len, int timeoutMs) {
+    uint8_t *p = (uint8_t *)buf;
+    size_t got = 0;
+    CFAbsoluteTime deadline = CFAbsoluteTimeGetCurrent() + (double)timeoutMs / 1000.0;
+    while (got < len) {
+        if (atomic_load(&gStopRequested)) return NO;
+        double rem = (deadline - CFAbsoluteTimeGetCurrent()) * 1000.0;
+        if (rem <= 0) return NO;
+        struct pollfd pfd = { .fd = fd, .events = POLLIN, .revents = 0 };
+        int pr = poll(&pfd, 1, (int)(rem > 2000.0 ? 2000.0 : rem));
+        if (pr < 0) {
+            if (errno == EINTR) continue;
+            return NO;
+        }
+        if (pr == 0) continue;
+        ssize_t n = read(fd, p + got, len - got);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            return NO;
+        }
+        if (n == 0) return NO;
+        got += (size_t)n;
+    }
+    return YES;
+}
+
+static BOOL sendFrameFd(int fd, uint8_t type, const void *payload, uint32_t len) {
+    uint8_t hdr[5];
+    hdr[0] = type;
+    hdr[1] = (uint8_t)(len >> 24);
+    hdr[2] = (uint8_t)(len >> 16);
+    hdr[3] = (uint8_t)(len >> 8);
+    hdr[4] = (uint8_t)(len);
+    if (!writeAllFd(fd, hdr, 5)) return NO;
+    if (len > 0 && payload != NULL) {
+        if (!writeAllFd(fd, payload, len)) return NO;
+    }
+    return YES;
+}
+
+static NSData *recvFrameFd(int fd, uint8_t *outType, int timeoutMs, BOOL *outOk) {
+    *outOk = NO;
+    uint8_t hdr[5];
+    if (!readAllTimeoutFd(fd, hdr, 5, timeoutMs)) return nil;
+    uint8_t type = hdr[0];
+    uint32_t len = ((uint32_t)hdr[1] << 24) | ((uint32_t)hdr[2] << 16) |
+                   ((uint32_t)hdr[3] << 8) | (uint32_t)hdr[4];
+    if (len > kMaxFrameBytes) return nil;
+    NSMutableData *buf = nil;
+    if (len > 0) {
+        buf = [NSMutableData dataWithLength:len];
+        if (!buf || !readAllTimeoutFd(fd, buf.mutableBytes, len, timeoutMs)) return nil;
+    }
+    *outType = type;
+    *outOk = YES;
+    return buf ?: [NSData data];
+}
+
+static BOOL ctEqual32(const uint8_t a[32], const uint8_t b[32]) {
+    uint8_t diff = 0;
+    for (int i = 0; i < 32; i++) diff |= (uint8_t)(a[i] ^ b[i]);
+    return diff == 0;
+}
+
+static NSData *hexDecode32(NSString *hex) {
+    NSString *trimmed = [hex stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (trimmed.length != 64) return nil;
+    uint8_t out[32];
+    const char *c = trimmed.UTF8String;
+    for (int i = 0; i < 32; i++) {
+        unsigned int v = 0;
+        if (sscanf(c + i * 2, "%2x", &v) != 1) return nil;
+        out[i] = (uint8_t)v;
+    }
+    return [NSData dataWithBytes:out length:32];
+}
+
+static NSString *runCaptureWithStdin(NSString *execPath, NSArray<NSString *> *args, NSData *stdinData, int *outExitCode) {
+    @autoreleasepool {
+        NSTask *task = [[NSTask alloc] init];
+        task.executableURL = [NSURL fileURLWithPath:execPath];
+        task.arguments = args;
+        NSPipe *outPipe = [NSPipe pipe];
+        task.standardOutput = outPipe;
+        task.standardError = outPipe;
+        NSPipe *inPipe = nil;
+        if (stdinData) {
+            inPipe = [NSPipe pipe];
+            task.standardInput = inPipe;
+        }
+        NSError *err = nil;
+        if (![task launchAndReturnError:&err]) {
+            if (outExitCode) *outExitCode = -1;
+            return @"";
+        }
+        if (inPipe && stdinData) {
+            NSError *werr = nil;
+            [inPipe.fileHandleForWriting writeData:stdinData error:&werr];
+            [inPipe.fileHandleForWriting closeFile];
+        }
+        NSData *data = [outPipe.fileHandleForReading readDataToEndOfFile];
+        [task waitUntilExit];
+        if (outExitCode) *outExitCode = task.terminationStatus;
+        NSString *s = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
+        return [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    }
+}
+
+static void sendMacNotification(NSString *title, NSString *body) {
+    @autoreleasepool {
+        NSString *safeTitle = [title stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+        NSString *safeBody = [body stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+        NSString *script = [NSString stringWithFormat:@"display notification \"%@\" with title \"%@\"",
+                                                      safeBody, safeTitle];
+        int rc = 0;
+        runCaptureWithStdin(@"/usr/bin/osascript", @[ @"-e", script ], nil, &rc);
+    }
+}
+
+// ---- Lazy Pasteboard Provider (0 ms JPEG passthrough, on-demand PNG encoding) ----
+
+@interface LazyImageProvider : NSObject <NSPasteboardItemDataProvider>
+@property(nonatomic, strong) NSData *rawData;
+@property(nonatomic, strong) NSData *cachedPng;
+@property(nonatomic, assign) BOOL rawIsJpeg;
+@property(nonatomic, assign) BOOL rawIsPng;
+@end
+
+@implementation LazyImageProvider
+
+- (instancetype)initWithRawData:(NSData *)data {
+    self = [super init];
+    if (self) {
+        _rawData = data;
+        _rawIsPng = isPngData(data);
+        _rawIsJpeg = isJpegData(data);
+    }
+    return self;
+}
+
+- (void)pasteboard:(NSPasteboard *)pasteboard item:(NSPasteboardItem *)item provideDataForType:(NSPasteboardType)type {
+    (void)pasteboard;
+    @autoreleasepool {
+        if (!self.rawData) return;
+        if ([type isEqualToString:@"public.jpeg"] && self.rawIsJpeg) {
+            [item setData:self.rawData forType:type];
+            return;
+        }
+        if ([type isEqualToString:NSPasteboardTypePNG]) {
+            if (self.rawIsPng) {
+                [item setData:self.rawData forType:type];
+                return;
+            }
+            if (!self.cachedPng) {
+                self.cachedPng = encodeImageToPng(self.rawData);
+            }
+            if (self.cachedPng) {
+                [item setData:self.cachedPng forType:type];
+            }
+        }
+    }
+}
+
+- (void)pasteboardFinishedWithDataProvider:(NSPasteboard *)pasteboard {
+    (void)pasteboard;
+    self.rawData = nil;
+    self.cachedPng = nil;
+}
+
+@end
+
+// ---- Main Daemon ----
+
+@interface FoldSyncServer : NSObject
+@property(nonatomic, copy) NSString *adbBin;
+@property(nonatomic, copy) NSString *serial;
+@property(nonatomic, copy) NSString *screenshotDir;
+@property(nonatomic, copy) NSString *scrcpyServerLocal;
+@property(nonatomic, copy) NSString *scrcpyVer;
+@property(nonatomic, copy) NSString *bridgeJarLocal;
+@property(nonatomic, copy) NSString *bridgeHash8;
+@property(nonatomic, copy) NSString *watchBinLocal;
+@property(nonatomic, copy) NSString *watchHash8;
+@property(nonatomic, strong) NSData *tokenData;
+@property(nonatomic, copy) NSString *tokenHex;
+@property(nonatomic, assign) int listenPort;
+@property(nonatomic, assign) BOOL adbBootstrapEnabled;
+
+@property(nonatomic, assign) int listenFd;
+@property(nonatomic, strong) dispatch_queue_t sockQueue;
+@property(nonatomic, assign) int activeSock;
+@property(nonatomic, assign) CFAbsoluteTime lastConnectedAt;
+@property(nonatomic, assign) CFAbsoluteTime lastDisconnectedAt;
+
+@property(nonatomic, assign) NSInteger lastChangeCount;
+@property(nonatomic, copy) NSString *lastFromFoldTextHash;
+@property(nonatomic, assign) CFAbsoluteTime lastFromFoldTextAt;
+@property(nonatomic, strong) LazyImageProvider *activeImageProvider;
+@property(nonatomic, assign) int probedTxAdd;
+@property(nonatomic, assign) int probedArgCount;
+@end
+
+@implementation FoldSyncServer
+
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _listenFd = -1;
+        _activeSock = -1;
+        _sockQueue = dispatch_queue_create("com.hj.fold-sync.sock", DISPATCH_QUEUE_SERIAL);
+        _lastChangeCount = NSPasteboard.generalPasteboard.changeCount;
+        _lastFromFoldTextHash = @"";
+        _lastDisconnectedAt = CFAbsoluteTimeGetCurrent();
+    }
+    return self;
+}
+
+- (NSString *)remoteScrcpyJar {
+    return [NSString stringWithFormat:@"/data/local/tmp/fold-sync-scrcpy-%@.jar", self.scrcpyVer];
+}
+
+- (NSString *)remoteBridgeJar {
+    return [NSString stringWithFormat:@"/data/local/tmp/fold-clip-bridge-%@.jar", self.bridgeHash8];
+}
+
+- (NSString *)remoteWatchBin {
+    return [NSString stringWithFormat:@"/data/local/tmp/fold-watch-%@", self.watchHash8];
+}
+
+- (BOOL)isClientConnected {
+    __block BOOL conn = NO;
+    dispatch_sync(self.sockQueue, ^{ conn = (self.activeSock >= 0); });
+    return conn;
+}
+
+- (BOOL)sendToFoldType:(uint8_t)type data:(NSData *)data {
+    __block BOOL ok = NO;
+    dispatch_sync(self.sockQueue, ^{
+        if (self.activeSock < 0) return;
+        ok = sendFrameFd(self.activeSock, type, data.bytes, (uint32_t)data.length);
+        if (!ok) {
+            shutdown(self.activeSock, SHUT_RDWR);
+        }
+    });
+    return ok;
+}
+
+- (void)writeTextToMacPasteboard:(NSString *)text utf8Hash:(NSString *)hash {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            NSPasteboard *pb = NSPasteboard.generalPasteboard;
+            NSString *existing = [pb stringForType:NSPasteboardTypeString];
+            if (existing && [existing isEqualToString:text]) return;
+            self.lastFromFoldTextHash = hash;
+            self.lastFromFoldTextAt = CFAbsoluteTimeGetCurrent();
+            [pb clearContents];
+            [pb declareTypes:@[ NSPasteboardTypeString, kFromFoldMarker ] owner:nil];
+            [pb setString:text forType:NSPasteboardTypeString];
+            [pb setString:@"1" forType:kFromFoldMarker];
+            self.lastChangeCount = pb.changeCount;
+            logMsg(@"fold->mac: text synced (%lu B)", (unsigned long)[text lengthOfBytesUsingEncoding:NSUTF8StringEncoding]);
+        }
+    });
+}
+
+- (void)writeImageLazyToMacPasteboard:(NSData *)rawData source:(NSString *)source {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            LazyImageProvider *provider = [[LazyImageProvider alloc] initWithRawData:rawData];
+            NSPasteboardItem *item = [[NSPasteboardItem alloc] init];
+            NSMutableArray<NSPasteboardType> *lazyTypes = [NSMutableArray array];
+            if (provider.rawIsJpeg) {
+                [lazyTypes addObject:@"public.jpeg"];
+            }
+            [lazyTypes addObject:NSPasteboardTypePNG];
+
+            [item setDataProvider:provider forTypes:lazyTypes];
+            [item setString:@"1" forType:kFromFoldMarker];
+
+            NSPasteboard *pb = NSPasteboard.generalPasteboard;
+            [pb clearContents];
+            BOOL ok = [pb writeObjects:@[ item ]];
+            if (ok) {
+                self.activeImageProvider = provider;
+                self.lastChangeCount = pb.changeCount;
+                logMsg(@"fold->mac: image ready lazily (%lu B %@, src=%@)",
+                       (unsigned long)rawData.length,
+                       provider.rawIsJpeg ? @"JPEG" : (provider.rawIsPng ? @"PNG" : @"IMG"),
+                       source);
+            } else {
+                logMsg(@"fold->mac: pasteboard writeObjects failed");
+            }
+        }
+    });
+}
+
+- (void)pollMacPasteboard {
+    @autoreleasepool {
+        NSPasteboard *pb = NSPasteboard.generalPasteboard;
+        NSInteger cc = pb.changeCount;
+        if (cc == self.lastChangeCount) return;
+        self.lastChangeCount = cc;
+        self.activeImageProvider = nil;
+
+        if (![self isClientConnected]) return;
+
+        NSArray<NSPasteboardType> *types = pb.types;
+        if (!types || types.count == 0 || hasSensitiveOrMarkerType(types)) return;
+
+        BOOL isFileUrl = [types containsObject:NSPasteboardTypeFileURL];
+        if (!isFileUrl) {
+            NSData *imgPayload = nil;
+            NSString *imgMime = nil;
+
+            // Zero-reencode passthrough when Mac pasteboard already holds PNG or JPEG.
+            if ([types containsObject:NSPasteboardTypePNG]) {
+                NSData *d = [pb dataForType:NSPasteboardTypePNG];
+                if (d && d.length >= 12 && d.length <= kMaxImageBytes) {
+                    imgPayload = d;
+                    imgMime = @"image/png";
+                }
+            } else if ([types containsObject:@"public.jpeg"]) {
+                NSData *d = [pb dataForType:@"public.jpeg"];
+                if (d && d.length >= 12 && d.length <= kMaxImageBytes) {
+                    imgPayload = d;
+                    imgMime = @"image/jpeg";
+                }
+            } else if ([types containsObject:NSPasteboardTypeTIFF]) {
+                NSData *td = [pb dataForType:NSPasteboardTypeTIFF];
+                if (td && td.length >= 12 && td.length <= kMaxRawTiffBytes) {
+                    imgPayload = encodeImageToPng(td);
+                    imgMime = @"image/png";
+                }
+            }
+
+            if (imgPayload && imgMime) {
+                NSData *mimeBytes = [imgMime dataUsingEncoding:NSUTF8StringEncoding];
+                NSMutableData *frame = [NSMutableData dataWithCapacity:1 + mimeBytes.length + imgPayload.length];
+                uint8_t mlen = (uint8_t)mimeBytes.length;
+                [frame appendBytes:&mlen length:1];
+                [frame appendData:mimeBytes];
+                [frame appendData:imgPayload];
+                dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                    @autoreleasepool {
+                        if ([self sendToFoldType:MSG_MAC_IMG data:frame]) {
+                            logMsg(@"mac->fold: image sent (%lu B %@)", (unsigned long)imgPayload.length, imgMime);
+                        }
+                    }
+                });
+                return;
+            }
+        }
+
+        if (!isFileUrl && [types containsObject:NSPasteboardTypeString]) {
+            NSString *str = [pb stringForType:NSPasteboardTypeString];
+            if (!str || str.length == 0) return;
+            NSData *utf8 = [str dataUsingEncoding:NSUTF8StringEncoding];
+            if (!utf8 || utf8.length == 0 || utf8.length > kMaxTextBytes) return;
+            NSString *hash = sha256Hex(utf8);
+            if ([hash isEqualToString:self.lastFromFoldTextHash] &&
+                (CFAbsoluteTimeGetCurrent() - self.lastFromFoldTextAt) < 5.0) {
+                return;
+            }
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                @autoreleasepool {
+                    if ([self sendToFoldType:MSG_MAC_TEXT data:utf8]) {
+                        logMsg(@"mac->fold: text sent (%lu B)", (unsigned long)utf8.length);
+                    }
+                }
+            });
+        }
+    }
+}
+
+// ---- TCP Listener + Authenticated Session Loop ----
+
+- (BOOL)startListening {
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return NO;
+    int one = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((uint16_t)self.listenPort);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0 || listen(fd, 4) != 0) {
+        logMsg(@"server: bind/listen on :%d failed (errno=%d)", self.listenPort, errno);
+        close(fd);
+        return NO;
+    }
+    self.listenFd = fd;
+    logMsg(@"server: listening on :%d (Tailscale + HMAC-SHA256)", self.listenPort);
+    return YES;
+}
+
+- (void)runAcceptLoop {
+    while (!atomic_load(&gStopRequested)) {
+        @autoreleasepool {
+            struct pollfd pfd = { .fd = self.listenFd, .events = POLLIN, .revents = 0 };
+            int pr = poll(&pfd, 1, 1000);
+            if (pr <= 0) continue;
+
+            struct sockaddr_in peer;
+            socklen_t plen = sizeof(peer);
+            int cfd = accept(self.listenFd, (struct sockaddr *)&peer, &plen);
+            if (cfd < 0) continue;
+
+            uint32_t peerHost = ntohl(peer.sin_addr.s_addr);
+            if (!isAllowedPeerAddr(peerHost)) {
+                close(cfd);
+                continue;
+            }
+
+            int one = 1;
+            setsockopt(cfd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+            setsockopt(cfd, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
+
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                [self handleClientFd:cfd];
+            });
+        }
+    }
+}
+
+- (void)handleClientFd:(int)cfd {
+    @autoreleasepool {
+        // 1. Mutual HMAC-SHA256 challenge-response
+        uint8_t srvNonce[32];
+        if (SecRandomCopyBytes(kSecRandomDefault, 32, srvNonce) != errSecSuccess) {
+            close(cfd);
+            return;
+        }
+        if (!sendFrameFd(cfd, MSG_AUTH_CHALLENGE, srvNonce, 32)) {
+            close(cfd);
+            return;
+        }
+        uint8_t rtype = 0;
+        BOOL ok = NO;
+        NSData *resp = recvFrameFd(cfd, &rtype, 5000, &ok);
+        if (!ok || rtype != MSG_AUTH_RESPONSE || resp.length < 64 || resp.length > 128) {
+            close(cfd);
+            return;
+        }
+        uint8_t expected[32];
+        CCHmac(kCCHmacAlgSHA256, self.tokenData.bytes, self.tokenData.length, srvNonce, 32, expected);
+        if (!ctEqual32(expected, (const uint8_t *)resp.bytes)) {
+            logMsg(@"server: rejected unauthenticated peer");
+            close(cfd);
+            return;
+        }
+        NSString *expectedVer = [NSString stringWithFormat:@"%@:%@", self.watchHash8, self.bridgeHash8];
+        NSString *remoteVer = @"legacy";
+        if (resp.length > 64) {
+            NSData *vdata = [resp subdataWithRange:NSMakeRange(64, resp.length - 64)];
+            remoteVer = [[NSString alloc] initWithData:vdata encoding:NSUTF8StringEncoding] ?: @"invalid";
+        }
+        if ([remoteVer isEqualToString:@"legacy"] || [remoteVer isEqualToString:@"invalid"]) {
+            logMsg(@"server: fold-watch version mismatch (remote=%@ vs local=%@), triggering ADB upgrade",
+                   remoteVer, expectedVer);
+            close(cfd);
+            return;
+        }
+        uint8_t srvMac[32];
+        CCHmac(kCCHmacAlgSHA256, self.tokenData.bytes, self.tokenData.length,
+               ((const uint8_t *)resp.bytes) + 32, 32, srvMac);
+        if (!sendFrameFd(cfd, MSG_AUTH_OK, srvMac, 32)) {
+            close(cfd);
+            return;
+        }
+
+        // Zero-ADB authenticated OTA self-update when watch or bridge hash changed.
+        if (![remoteVer isEqualToString:expectedVer]) {
+            NSArray<NSString *> *parts = [remoteVer componentsSeparatedByString:@":"];
+            NSString *remoteWatch = parts.count == 2 ? parts[0] : @"";
+            NSString *remoteBridge = parts.count == 2 ? parts[1] : @"";
+
+            if (![remoteBridge isEqualToString:self.bridgeHash8]) {
+                NSData *jarData = [NSData dataWithContentsOfFile:self.bridgeJarLocal];
+                if (jarData.length > 0 && self.bridgeHash8.length == 8) {
+                    NSMutableData *ota = [NSMutableData dataWithCapacity:8 + jarData.length];
+                    [ota appendData:[self.bridgeHash8 dataUsingEncoding:NSUTF8StringEncoding]];
+                    [ota appendData:jarData];
+                    logMsg(@"ota: pushing FoldClipBridge %@ -> %@ (%lu B)",
+                           remoteBridge, self.bridgeHash8, (unsigned long)jarData.length);
+                    BOOL ackOk = NO;
+                    uint8_t ackType = 0;
+                    if (!sendFrameFd(cfd, MSG_OTA_BRIDGE, ota.bytes, (uint32_t)ota.length)) {
+                        close(cfd);
+                        return;
+                    }
+                    (void)recvFrameFd(cfd, &ackType, 10000, &ackOk);
+                    if (!ackOk || ackType != MSG_OTA_ACK) {
+                        logMsg(@"ota: bridge upgrade failed (ackOk=%d type=0x%02x)", ackOk, ackType);
+                        close(cfd);
+                        return;
+                    }
+                    logMsg(@"ota: FoldClipBridge upgraded to %@", self.bridgeHash8);
+                }
+            }
+
+            if (![remoteWatch isEqualToString:self.watchHash8]) {
+                NSData *binData = [NSData dataWithContentsOfFile:self.watchBinLocal];
+                if (binData.length > 0 && self.watchHash8.length == 8) {
+                    NSMutableData *ota = [NSMutableData dataWithCapacity:8 + binData.length];
+                    [ota appendData:[self.watchHash8 dataUsingEncoding:NSUTF8StringEncoding]];
+                    [ota appendData:binData];
+                    logMsg(@"ota: pushing fold-watch %@ -> %@ (%lu B)",
+                           remoteWatch, self.watchHash8, (unsigned long)binData.length);
+                    BOOL ackOk = NO;
+                    uint8_t ackType = 0;
+                    if (!sendFrameFd(cfd, MSG_OTA_WATCH, ota.bytes, (uint32_t)ota.length)) {
+                        close(cfd);
+                        return;
+                    }
+                    (void)recvFrameFd(cfd, &ackType, 10000, &ackOk);
+                    if (ackOk && ackType == MSG_OTA_ACK) {
+                        logMsg(@"ota: fold-watch upgraded to %@ (reconnecting)", self.watchHash8);
+                    } else {
+                        logMsg(@"ota: watch upgrade did not ACK (ackOk=%d type=0x%02x)", ackOk, ackType);
+                    }
+                    close(cfd);
+                    return;
+                }
+            }
+        }
+
+        // 2. Promote as active session (closing any superseded connection)
+        dispatch_sync(self.sockQueue, ^{
+            if (self.activeSock >= 0) {
+                shutdown(self.activeSock, SHUT_RDWR);
+            }
+            self.activeSock = cfd;
+            self.lastConnectedAt = CFAbsoluteTimeGetCurrent();
+        });
+        logMsg(@"fold: connected via Tailscale raw TCP");
+
+        // 3. Receive loop with 90s heartbeat timeout
+        CFAbsoluteTime lastPing = CFAbsoluteTimeGetCurrent();
+        while (!atomic_load(&gStopRequested)) {
+            @autoreleasepool {
+                struct pollfd pfd = { .fd = cfd, .events = POLLIN, .revents = 0 };
+                int pr = poll(&pfd, 1, 2000);
+                if (pr < 0) {
+                    if (errno == EINTR) continue;
+                    break;
+                }
+                CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+                if (pr == 0) {
+                    if ((now - lastPing) >= kHeartbeatSec) {
+                        if (![self sendToFoldType:MSG_PING data:nil]) break;
+                        lastPing = now;
+                    }
+                    continue;
+                }
+                uint8_t mtype = 0;
+                BOOL rok = NO;
+                NSData *payload = recvFrameFd(cfd, &mtype, kReadTimeoutSec * 1000, &rok);
+                if (!rok) break;
+
+                if (mtype == MSG_PING) {
+                    if (![self sendToFoldType:MSG_PONG data:nil]) break;
+                } else if (mtype == MSG_PONG) {
+                    // ok
+                } else if (mtype == MSG_FOLD_TEXT) {
+                    if (payload.length > 0 && payload.length <= kMaxTextBytes) {
+                        NSString *txt = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
+                        if (txt) [self writeTextToMacPasteboard:txt utf8Hash:sha256Hex(payload)];
+                    }
+                } else if (mtype == MSG_FOLD_IMG) {
+                    if (payload.length > 12 && payload.length <= kMaxImageBytes + 1) {
+                        const uint8_t *b = payload.bytes;
+                        NSString *src = (b[0] == 1) ? @"shot" : @"clip";
+                        NSData *rawImg = [payload subdataWithRange:NSMakeRange(1, payload.length - 1)];
+                        [self writeImageLazyToMacPasteboard:rawImg source:src];
+                    }
+                } else if (mtype == MSG_ERR) {
+                    NSString *errStr = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding] ?: @"err";
+                    logMsg(@"fold: ERR %@", errStr);
+                }
+            }
+        }
+
+        dispatch_sync(self.sockQueue, ^{
+            if (self.activeSock == cfd) {
+                self.activeSock = -1;
+                self.lastDisconnectedAt = CFAbsoluteTimeGetCurrent();
+            }
+        });
+        close(cfd);
+        logMsg(@"fold: disconnected");
+    }
+}
+
+// ---- On-demand ADB Self-Healing Bootstrapper (idle when Fold is connected) ----
+
+- (BOOL)pushIfMissingLocal:(NSString *)localPath remote:(NSString *)remotePath mode:(NSString *)mode cleanupGlob:(NSString *)glob {
+    int rc = 0;
+    NSString *chk = [NSString stringWithFormat:@"[ -f '%@' ] && echo OK || echo MISS", remotePath];
+    NSString *out = runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"shell", chk ], nil, &rc);
+    if (rc == 0 && [out isEqualToString:@"OK"]) return YES;
+
+    NSString *tmp = [NSString stringWithFormat:@"%@.tmp.%d", remotePath, getpid()];
+    runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"push", localPath, tmp ], nil, &rc);
+    if (rc != 0) {
+        runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"shell",
+            [NSString stringWithFormat:@"rm -f '%@'", tmp] ], nil, &rc);
+        return NO;
+    }
+    NSString *fin = [NSString stringWithFormat:@"chmod %@ '%@' && mv -f '%@' '%@'", mode, tmp, tmp, remotePath];
+    if (glob.length > 0) {
+        fin = [fin stringByAppendingFormat:@" && for f in %@; do [ \"$f\" = '%@' ] || rm -f \"$f\"; done", glob, remotePath];
+    }
+    runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"shell", fin ], nil, &rc);
+    return rc == 0;
+}
+
+- (void)runBootstrapLoop {
+    NSString *lastState = @"";
+    int consecutiveFailures = 0;
+    int backoffSec = 5;
+    CFAbsoluteTime offlineSince = 0;
+    BOOL offlineNotified = NO;
+
+    // Brief grace window on startup so an already-running Fold watcher can reconnect without ADB.
+    for (int i = 0; i < 3 && !atomic_load(&gStopRequested); i++) {
+        if ([self isClientConnected]) break;
+        sleep(1);
+    }
+
+    while (!atomic_load(&gStopRequested)) {
+        @autoreleasepool {
+            if ([self isClientConnected]) {
+                lastState = @"connected";
+                consecutiveFailures = 0;
+                backoffSec = 5;
+                offlineSince = 0;
+                offlineNotified = NO;
+                sleep(5);
+                continue;
+            }
+
+            // Wait 5s after disconnect before touching ADB (allows instant Tailscale reconnect).
+            if ((CFAbsoluteTimeGetCurrent() - self.lastDisconnectedAt) < 5.0) {
+                sleep(2);
+                continue;
+            }
+
+            // 5555-free mode: FoldSyncBoot self-ignites fold-watch over 127.0.0.1 TLS on boot;
+            // Mac never spawns adb or connects to port 5555.
+            if (!self.adbBootstrapEnabled || self.serial.length == 0) {
+                if (![lastState isEqualToString:@"waiting-fold-boot"]) {
+                    logMsg(@"bootstrap: 5555-free mode (waiting for FoldSyncBoot -> Tailscale TCP)");
+                    lastState = @"waiting-fold-boot";
+                }
+                if (offlineSince == 0) {
+                    offlineSince = CFAbsoluteTimeGetCurrent();
+                } else if (!offlineNotified && (CFAbsoluteTimeGetCurrent() - offlineSince) >= kOfflineNotifyAfterSec) {
+                    offlineNotified = YES;
+                    sendMacNotification(@"fold-sync 연결 대기 중",
+                                        @"폴드8이 오프라인입니다. 재부팅 직후라면 신뢰된 Wi-Fi에 연결되면 자동으로 복구됩니다.");
+                }
+                sleep(5);
+                continue;
+            }
+
+            NSString *macTsIp = findLocalTailscaleIPv4();
+            if (macTsIp.length == 0) {
+                if (![lastState isEqualToString:@"no-tailscale"]) {
+                    logMsg(@"bootstrap: waiting for local Tailscale IPv4 (100.64.0.0/10)");
+                    lastState = @"no-tailscale";
+                }
+                sleep(5);
+                continue;
+            }
+
+            int rc = 0;
+            NSString *state = runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"get-state" ], nil, &rc);
+            if (rc != 0 || ![state isEqualToString:@"device"]) {
+                if (consecutiveFailures > 0 && (consecutiveFailures % 3) == 0) {
+                    runCaptureWithStdin(self.adbBin, @[ @"disconnect", self.serial ], nil, &rc);
+                }
+                NSString *connOut = runCaptureWithStdin(self.adbBin, @[ @"connect", self.serial ], nil, &rc);
+                state = runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"get-state" ], nil, &rc);
+                if (rc != 0 || ![state isEqualToString:@"device"]) {
+                    NSString *norm = @"disconnected";
+                    if ([connOut containsString:@"refused"]) norm = @"refused";
+                    else if ([state containsString:@"unauthorized"] || [connOut containsString:@"unauthorized"]) norm = @"unauthorized";
+                    else if ([state containsString:@"offline"] || [connOut containsString:@"offline"]) norm = @"offline";
+
+                    if (![norm isEqualToString:lastState]) {
+                        logMsg(@"bootstrap: adb -> %@ (retry in %ds)", norm, backoffSec);
+                        lastState = norm;
+                    }
+                    if (offlineSince == 0) {
+                        offlineSince = CFAbsoluteTimeGetCurrent();
+                    } else if (!offlineNotified && (CFAbsoluteTimeGetCurrent() - offlineSince) >= kOfflineNotifyAfterSec) {
+                        offlineNotified = YES;
+                        sendMacNotification(@"fold-sync 연결 끊김",
+                                            @"폴드8에 연결할 수 없습니다. 폴드를 재부팅했다면 USB 연결 후 adb tcpip 5555로 복구하세요.");
+                    }
+                    consecutiveFailures++;
+                    for (int s = 0; s < backoffSec && !atomic_load(&gStopRequested) && ![self isClientConnected]; s++) {
+                        sleep(1);
+                    }
+                    backoffSec = MIN(backoffSec * 2, 300);
+                    continue;
+                }
+            }
+
+            // ADB is reachable: sync hashed binaries, probe dynamic IClipboard tx code, launch detached fold-watch.
+            if (![self pushIfMissingLocal:self.scrcpyServerLocal remote:[self remoteScrcpyJar] mode:@"444" cleanupGlob:@"/data/local/tmp/fold-sync-scrcpy-*.jar"] ||
+                ![self pushIfMissingLocal:self.bridgeJarLocal remote:[self remoteBridgeJar] mode:@"444" cleanupGlob:@"/data/local/tmp/fold-clip-bridge-*.jar"] ||
+                ![self pushIfMissingLocal:self.watchBinLocal remote:[self remoteWatchBin] mode:@"755" cleanupGlob:@"/data/local/tmp/fold-watch-*"]) {
+                logMsg(@"bootstrap: push failed, retrying in %ds", backoffSec);
+                sleep(backoffSec);
+                backoffSec = MIN(backoffSec * 2, 300);
+                continue;
+            }
+
+            // Stop any legacy v2 FoldClipBridge run daemons & clean up legacy plaintext temp files.
+            runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"shell",
+                @"pkill -f 'FoldClipBridge run' 2>/dev/null || true; rm -f /data/local/tmp/fold_clip_out.img /data/local/tmp/mac_clip_in.png" ], nil, &rc);
+
+            if (self.probedTxAdd <= 0) {
+                NSString *probeCmd = [NSString stringWithFormat:
+                    @"CLASSPATH='%@:%@' app_process -Xms2m -Xmx32m / FoldClipBridge probe",
+                    [self remoteScrcpyJar], [self remoteBridgeJar]];
+                NSString *probeOut = runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"shell", @"-T", probeCmd ], nil, &rc);
+                NSRange r = [probeOut rangeOfString:@"PROBE_OK "];
+                if (rc != 0 || r.location == NSNotFound) {
+                    logMsg(@"CRITICAL: FoldClipBridge probe failed (rc=%d): %@", rc, probeOut);
+                    sendMacNotification(@"fold-sync 오류", @"FoldClipBridge probe 실패 — ~/Library/Logs/fold-sync.log 확인 필요");
+                    sleep(300);
+                    continue;
+                }
+                NSArray<NSString *> *parts = [[probeOut substringFromIndex:NSMaxRange(r)] componentsSeparatedByString:@" "];
+                if (parts.count >= 2) {
+                    self.probedTxAdd = [parts[0] intValue];
+                    self.probedArgCount = [parts[1] intValue];
+                    logMsg(@"bootstrap: probe ok (txAdd=%d, args=%d)", self.probedTxAdd, self.probedArgCount);
+                }
+            }
+
+            NSString *launchCmd = [NSString stringWithFormat:
+                @"'%@' '%@' %d '%@' '%@' '%@' /data/local/tmp/fold_sync_last_uri %d %d '%@:%@' --daemon",
+                [self remoteWatchBin], macTsIp, self.listenPort, self.screenshotDir,
+                [self remoteScrcpyJar], [self remoteBridgeJar], self.probedTxAdd, self.probedArgCount,
+                self.watchHash8, self.bridgeHash8];
+            NSData *tokenLine = [[self.tokenHex stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding];
+            NSString *lout = runCaptureWithStdin(self.adbBin, @[ @"-s", self.serial, @"shell", @"-T", launchCmd ], tokenLine, &rc);
+            if (rc == 0 && [lout containsString:@"STARTED "]) {
+                logMsg(@"bootstrap: launched native fold-watch on Fold (%@) -> %@:%d", lout, macTsIp, self.listenPort);
+                // Wait up to 8s for fold-watch to connect via Tailscale TCP.
+                for (int i = 0; i < 8 && !atomic_load(&gStopRequested); i++) {
+                    if ([self isClientConnected]) break;
+                    sleep(1);
+                }
+                if (![self isClientConnected]) {
+                    logMsg(@"bootstrap: fold-watch launched but Tailscale TCP did not arrive within 8s (retrying in %ds)", backoffSec);
+                    for (int s = 0; s < backoffSec && !atomic_load(&gStopRequested) && ![self isClientConnected]; s++) {
+                        sleep(1);
+                    }
+                    backoffSec = MIN(backoffSec * 2, 300);
+                }
+            } else {
+                logMsg(@"bootstrap: launch failed (rc=%d): %@", rc, lout);
+                sleep(backoffSec);
+                backoffSec = MIN(backoffSec * 2, 300);
+            }
+        }
+    }
+}
+
+- (void)stop {
+    atomic_store(&gStopRequested, true);
+    if (self.listenFd >= 0) {
+        shutdown(self.listenFd, SHUT_RDWR);
+        close(self.listenFd);
+        self.listenFd = -1;
+    }
+    dispatch_sync(self.sockQueue, ^{
+        if (self.activeSock >= 0) {
+            shutdown(self.activeSock, SHUT_RDWR);
+        }
+    });
+}
+
+@end
+
+int main(void) {
+    signal(SIGPIPE, SIG_IGN);
+    signal(SIGTERM, handleSignal);
+    signal(SIGINT, handleSignal);
+
+    @autoreleasepool {
+        // Pure CFRunLoop without NSApplication: keeps Mac RSS ~11 MB (footprint ~2-3 MB)
+        // instead of loading ~45 MB of AppKit WindowServer/Theme assets, while still
+        // delivering NSPasteboardItemDataProvider callbacks over the main run loop.
+        NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
+        NSString *serial = env[@"FOLD_ADB_SERIAL"] ?: @"";
+        NSString *adbBootstrap = env[@"FOLD_ADB_BOOTSTRAP"];
+        BOOL bootstrapOn = (serial.length > 0) && !(adbBootstrap && [adbBootstrap isEqualToString:@"0"]);
+        NSString *scrcpyLocal = env[@"FOLD_SCRCPY_SERVER_PATH"];
+        NSString *bridgeLocal = env[@"FOLD_BRIDGE_JAR_PATH"];
+        NSString *bridgeHash8 = env[@"FOLD_BRIDGE_HASH"];
+        NSString *watchLocal = env[@"FOLD_WATCH_BIN_PATH"];
+        NSString *watchHash8 = env[@"FOLD_WATCH_HASH"];
+        NSString *tokenFile = env[@"FOLD_TOKEN_FILE"];
+
+        if (scrcpyLocal.length == 0 || bridgeLocal.length == 0 ||
+            bridgeHash8.length == 0 || watchLocal.length == 0 || watchHash8.length == 0 || tokenFile.length == 0) {
+            fprintf(stderr, "[fold-sync] missing required environment variables\n");
+            return 2;
+        }
+
+        NSError *terr = nil;
+        NSString *tokenHex = [NSString stringWithContentsOfFile:tokenFile encoding:NSUTF8StringEncoding error:&terr];
+        NSData *tokenData = tokenHex ? hexDecode32(tokenHex) : nil;
+        if (!tokenData) {
+            fprintf(stderr, "[fold-sync] invalid token file: %s\n", tokenFile.UTF8String);
+            return 2;
+        }
+
+        FoldSyncServer *server = [[FoldSyncServer alloc] init];
+        server.adbBin = env[@"FOLD_ADB_BIN"].length > 0 ? env[@"FOLD_ADB_BIN"] : @"/opt/homebrew/bin/adb";
+        server.serial = serial;
+        server.screenshotDir = env[@"FOLD_SCREENSHOT_DIR"].length > 0 ? env[@"FOLD_SCREENSHOT_DIR"] : @"/sdcard/DCIM/Screenshots";
+        server.scrcpyServerLocal = scrcpyLocal;
+        server.scrcpyVer = env[@"FOLD_SCRCPY_VER"].length > 0 ? env[@"FOLD_SCRCPY_VER"] : @"v5.1";
+        server.bridgeJarLocal = bridgeLocal;
+        server.bridgeHash8 = bridgeHash8;
+        server.watchBinLocal = watchLocal;
+        server.watchHash8 = watchHash8;
+        server.tokenData = tokenData;
+        server.tokenHex = [tokenHex stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        server.listenPort = env[@"FOLD_SYNC_PORT"].intValue > 0 ? env[@"FOLD_SYNC_PORT"].intValue : 49876;
+        server.adbBootstrapEnabled = bootstrapOn;
+
+        if (![server startListening]) {
+            return 3;
+        }
+
+        logMsg(@"fold-sync-mac v3-nano starting (mode=%@, watch=%@, bridge=%@)",
+               server.adbBootstrapEnabled ? server.serial : @"5555-free", server.watchHash8, server.bridgeHash8);
+
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            [server runAcceptLoop];
+        });
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            [server runBootstrapLoop];
+        });
+
+        // Low-overhead 0.5s GCD timer on main queue for NSPasteboard changeCount polling.
+        dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+                                  (uint64_t)(0.5 * NSEC_PER_SEC), (uint64_t)(0.1 * NSEC_PER_SEC));
+        dispatch_source_set_event_handler(timer, ^{
+            if (atomic_load(&gStopRequested)) {
+                [server stop];
+                dispatch_source_cancel(timer);
+                CFRunLoopStop(CFRunLoopGetMain());
+                return;
+            }
+            [server pollMacPasteboard];
+        });
+        dispatch_resume(timer);
+
+        CFRunLoopRun();
+        [server stop];
+        logMsg(@"fold-sync-mac exited cleanly");
+    }
+    return 0;
+}
