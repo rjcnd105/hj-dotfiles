@@ -6,6 +6,8 @@
 }:
 let
   dumpDir = "/var/backup/deopjib";
+  diskBackupEnabled = config.homelab.disk.enable;
+  diskSnapDir = "/var/backup/homelab-disk-snap";
   databases = lib.unique config.services.postgresql.ensureDatabases;
 in
 {
@@ -39,7 +41,7 @@ in
     repositoryFile = config.sops.secrets.BACKUP_RESTIC_REPOSITORY.path;
     passwordFile = config.sops.secrets.BACKUP_RESTIC_PASSWORD.path;
     environmentFile = config.sops.templates."restic-r2.env".path;
-    paths = [ dumpDir ];
+    paths = [ dumpDir ] ++ lib.optional diskBackupEnabled diskSnapDir;
     exclude = [ "*.tmp.*" ];
     backupPrepareCommand = ''
       set -euo pipefail
@@ -52,6 +54,19 @@ in
           | ${pkgs.zstd}/bin/zstd -q -f -o "$tmp"
         mv -f "$tmp" ${dumpDir}/"$db".sql.zst
       done
+      ${lib.optionalString diskBackupEnabled ''
+        if [ -e ${diskSnapDir} ]; then
+          ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${diskSnapDir}
+        fi
+        if [ -d ${lib.escapeShellArg config.homelab.disk.dataDir} ]; then
+          ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot -r ${lib.escapeShellArg config.homelab.disk.dataDir} ${diskSnapDir}
+        fi
+      ''}
+    '';
+    backupCleanupCommand = lib.mkIf diskBackupEnabled ''
+      if [ -e ${diskSnapDir} ]; then
+        ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${diskSnapDir} || true
+      fi
     '';
     pruneOpts = [
       "--keep-daily 7"

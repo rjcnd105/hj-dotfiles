@@ -10,6 +10,19 @@
 
     homebrew = {
       enable = true;
+      casks = [
+        "google-drive"
+      ];
+    };
+
+    # Tailscale 위 SMB3 마운트 시 multichannel 끊김 및 네트워크 .DS_Store 생성을 방지한다.
+    environment.etc."nsmb.conf".text = ''
+      [default]
+      mc_on=no
+    '';
+
+    system.defaults.CustomUserPreferences."com.apple.desktopservices" = {
+      DSDontWriteNetworkStores = true;
     };
 
     programs.fish.enable = true;

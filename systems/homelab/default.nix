@@ -57,9 +57,17 @@ in
     ./comin-notify.nix
     ./backup.nix
     ./beszel.nix
+    ./disk.nix
     ./hindsight.nix
     ./tailscale-dns.nix
   ];
+
+  # 2단계 배포: 1단계에서 HOMELAB_SMB_PASS 시크릿과 Btrfs @disk 기반을 먼저 반영하고,
+  # comin 적용 확인 후 samba.enable = true로 전환한다(같은 switch 시 243/CREDENTIALS 방지).
+  homelab.disk = {
+    enable = true;
+    samba.enable = false;
+  };
 
   homelab.tailscaleDns = {
     enable = true;
