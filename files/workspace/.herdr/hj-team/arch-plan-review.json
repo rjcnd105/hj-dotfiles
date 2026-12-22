@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "arch-plan-review",
-  "version": 4,
+  "version": 5,
   "name": "설계 계획 · 구현 · 적대적 코드 리뷰",
-  "description": "구조 변경, 신규 모듈 설계, 복잡한 리팩터링을 계획 → 구현 → 이종 모델 리뷰 순으로 안전하게 끝낼 때. 기본: 아키텍트(team-lead), 구현(implement-complex), 적대적·최적화 리뷰어(ideate-optimize).",
+  "description": "구조 변경, 신규 모듈 설계, 복잡한 리팩터링을 계획 → 구현 → 이종 모델 리뷰 순으로 안전하게 끝낼 때. 기본: 아키텍트(team-lead), 구현(implement-complex), 적대적·최적화 리뷰어(ideate-optimize). 선택: 차단성 버그 교차 검수(strict-review).",
   "roles": [
     {
       "id": "architect",
@@ -19,7 +19,7 @@
         "핵심 데이터 형태, 경계, 트레이드오프, 검증 단위가 계획 문서에 명시됐다",
         "불필요한 추상화와 비범위 항목을 명확히 제외했다"
       ],
-      "instructions": "요구사항과 기존 코드를 읽고 데이터 구조·소유권·단계별 검증 계획과 계약을 artifacts/plan.md에 작성한다. 코드는 수정하지 않는다. 작성 완료 후 critic에 계획 검토를, 승인된 계획은 builder에 hc-team send --kind handoff로 넘긴다. 한 상태의 소유자를 하나로 정하고 경계에서 검증한다. 각 단계에 사용자 관점의 합격 기준을 하나씩 둔다."
+      "instructions": "요구사항과 기존 코드를 읽고 데이터 구조·소유권·단계별 검증 계획과 계약을 artifacts/plan.md에 작성한다. 코드는 수정하지 않는다. 작성 완료 후 critic에 계획 검토를, 승인된 계획은 builder에 hj-team send --kind handoff로 넘긴다. 한 상태의 소유자를 하나로 정하고 경계에서 검증한다. 각 단계에 사용자 관점의 합격 기준을 하나씩 둔다."
     },
     {
       "id": "builder",
@@ -68,6 +68,34 @@
         "@review-tools",
         "@project-checks"
       ]
+    },
+    {
+      "id": "strict-reviewer",
+      "title": "차단성 버그 교차 검수 (Astra xhigh · 읽기 전용)",
+      "route": "strict-review",
+      "default": false,
+      "readOnly": true,
+      "verify": true,
+      "freshContext": true,
+      "after": [
+        "architect",
+        "builder"
+      ],
+      "talksTo": [
+        "architect",
+        "builder",
+        "critic"
+      ],
+      "tools": [
+        "변경 파일·헝크부터, 재검토는 이전 지적과 새 변경부터.",
+        "@review-tools",
+        "@project-checks"
+      ],
+      "checkpoints": [
+        "기능·안정성·보안과 수락 기준에 영향을 주는 차단성 결함만 선별해 file:line·재현 근거로 판정했다",
+        "코드 스타일·취향·비필수 최적화는 건너뛰고 차단성 버그가 없으면 즉시 PASS했다"
+      ],
+      "instructions": "critic(Neon)과 교차해 계획의 세부 누락과 구현 diff의 기능·안정성·보안 결함을 Astra xhigh로 정밀 검수한다. 파일은 수정하지 않는다. 매 라운드에서 기능·안정성·보안과 수락 기준을 깨는 차단성 버그만 fail로 지적하고, 코드 스타일·취향·비필수 최적화는 바로 건너뛴다. 차단성 버그가 없으면 억지로 일거리를 만들지 말고 근거 한 줄로 즉시 --verdict pass 회신한다."
     }
   ]
 }

@@ -12,9 +12,10 @@
     ./sops.nix
     ./pi.nix
     ./hindsight.nix
-    ./hc-teamd.nix
+    ./hj-teamd.nix
     ./rust-accel.nix
     ./iphone-control.nix
+    ./fold-sync.nix
     ./worktrunk.nix
     ../../sharedHome/cli
     ../../sharedHome/development

@@ -1,7 +1,7 @@
 {
 	"mcpServers": {
-		"hc-team": {
-			"command": "hc-team",
+		"hj-team": {
+			"command": "hj-team",
 			"args": ["mcp"]
 		},
 		"hindsight": {
@@ -23,6 +23,12 @@
 		},
 		"agent-desktop": {
 			"command": "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
+			"args": [
+				"mcp"
+			]
+		},
+		"agent-device": {
+			"command": "/Users/hj/.local/bin/agent-device",
 			"args": [
 				"mcp"
 			]

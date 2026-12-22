@@ -36,7 +36,11 @@ sops.age_key_file = "{{env.HOME}}/.config/sops/age/keys.txt"
 "brew:getsentry/tools/sentry" = "latest"
 "brew:peterldowns/tap/localias" = "latest"
 "brew:derrors/tap/iphone-control" = "latest"
+"brew:scrcpy" = "latest"
+"brew:media-control" = "latest"
 "brew-cask:android-platform-tools" = "latest"
+"brew-cask:beeper" = "latest"
+"brew-cask:localsend" = "latest"
 "brew-cask:azure-cli" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:openlogi" = "latest"
@@ -156,7 +160,7 @@ version = "latest"
 [tools."github:earendil-works/pi"]
 version = "latest"
 asset_pattern = "pi-darwin-arm64.tar.gz"
-# hc-team presets exec `pi` from ~/.local/bin without a shell.
+# hj-team presets exec `pi` from ~/.local/bin without a shell.
 postinstall = { run = 'mkdir -p "$HOME/.local/bin" && ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/github-earendil-works-pi/latest/pi" "$HOME/.local/bin/pi"', when = "always" }
 
 [tools."npm:bash-language-server"]
@@ -184,6 +188,12 @@ version = "latest"
 # The release archive keeps agent-desktop-macos-helper beside the binary, as upstream requires.
 [tools."github:vercel-labs/agent-desktop"]
 version = "latest"
+
+# Mobile & Android device control CLI + MCP server (bundled Android snapshot-helper & ime-helper APKs).
+# Its skill and MCP wiring live in files/workspace/.skillshare.
+[tools."npm:agent-device"]
+version = "latest"
+postinstall = { run = 'mkdir -p "$HOME/.local/bin" && ln -sfn "${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/agent-device" "$HOME/.local/bin/agent-device"', when = "always" }
 
 # [tools.redis]
 # version = "latest"

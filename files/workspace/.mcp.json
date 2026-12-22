@@ -37,11 +37,18 @@
       "command": "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
       "type": "stdio"
     },
-    "hc-team": {
+    "hj-team": {
       "args": [
         "mcp"
       ],
-      "command": "hc-team",
+      "command": "hj-team",
+      "type": "stdio"
+    },
+    "agent-device": {
+      "args": [
+        "mcp"
+      ],
+      "command": "/Users/hj/.local/bin/agent-device",
       "type": "stdio"
     }
   }

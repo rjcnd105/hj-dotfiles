@@ -29,8 +29,8 @@
   outcome, design, or required authority, and first finish the authorized work
   that makes the question concrete.
 - Queue decisions only the user can make in 요청함, even outside a team.
-  Use hc-team's `team_human` tool (`action: "ask"`) or pipe the same JSON
-  to `hc-team human mcp --json`. Give the question, context, options with
+  Use hj-team's `team_human` tool (`action: "ask"`) or pipe the same JSON
+  to `hj-team human mcp --json`. Give the question, context, options with
   `label`, `gain`, `cost`, `next`, `revert`, a recommendation and its reason.
   Use `whilePending: "hold"` for permission, access or irreversible steps.
   Continue independent work. Check `action: "get"` with the returned `id`

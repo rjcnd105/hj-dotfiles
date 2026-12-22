@@ -5,8 +5,8 @@
 - Use native Antigravity tools for in-session isolation (`invoke_subagent` with
   `Workspace: "share"`), multi-unit fan-out/pipelines (`run_workflow`), and
   timers/crons (`schedule`). Reserve `herdr-core` (`hc`) for spawning other
-  harnesses (Claude/Codex/Pi), Herdr window/server control, and `hc-team`.
-- As an `hc-team` PO, never `schedule` a status poll: worker `ready`, `settled`,
+  harnesses (Claude/Codex/Pi), Herdr window/server control, and `hj-team`.
+- As an `hj-team` PO, never `schedule` a status poll: worker `ready`, `settled`,
   `blocked` and `ask` messages arrive as `<hc from=…>` input and start a turn by
   themselves. When only workers can make progress, end the turn; under `/goal`
   keep at most one backstop timer of 20 minutes or more.
@@ -41,7 +41,7 @@
   leading `=` as a command path, and a failed expansion aborts the rest of the
   command line. Leave operators inside `[[ ]]` unquoted.
 
-<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=c58bc2d02ea8ec4b -->
+<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=1aec7bed015d1956 -->
 # Personal Agent Guide
 
 ## Communication
@@ -73,8 +73,8 @@
   outcome, design, or required authority, and first finish the authorized work
   that makes the question concrete.
 - Queue decisions only the user can make in 요청함, even outside a team.
-  Use hc-team's `team_human` tool (`action: "ask"`) or pipe the same JSON
-  to `hc-team human mcp --json`. Give the question, context, options with
+  Use hj-team's `team_human` tool (`action: "ask"`) or pipe the same JSON
+  to `hj-team human mcp --json`. Give the question, context, options with
   `label`, `gain`, `cost`, `next`, `revert`, a recommendation and its reason.
   Use `whilePending: "hold"` for permission, access or irreversible steps.
   Continue independent work. Check `action: "get"` with the returned `id`

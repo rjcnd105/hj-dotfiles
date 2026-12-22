@@ -264,6 +264,9 @@ skills:
   - name: iphone-control
     source: github.com/Derrors/iphone-control/skills/iphone-control
     branch: main
+  - name: agent-device
+    source: github.com/callstack/agent-device/skills/agent-device
+    branch: main
   - name: reframe
     source: github.com/backnotprop/pstack/skills/reframe
     branch: main
@@ -310,8 +313,8 @@ mcp:
       piOptions:
         description: Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)
         exposure: codemode
-    hc-team:
-      command: hc-team
+    agent-device:
+      command: /Users/hj/.local/bin/agent-device
       args:
         - mcp
       targets:
@@ -320,7 +323,19 @@ mcp:
         - cursor
         - pi
       piOptions:
-        description: Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hc-team squads
+        description: Fast Android & mobile device control (bundled snapshot-helper & Unicode/Korean IME helper, ref-based diff snapshots, CLI & MCP)
+        exposure: codemode
+    hj-team:
+      command: hj-team
+      args:
+        - mcp
+      targets:
+        - claude
+        - codex
+        - cursor
+        - pi
+      piOptions:
+        description: Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hj-team squads
         exposure: codemode
 
 ignore:

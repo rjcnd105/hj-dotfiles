@@ -9,22 +9,24 @@
     "openai/gpt-6.1-sol": "xhigh",
     "openai/gpt-6.1-terra": "max",
     "openai-codex/gpt-6-astra": "xhigh",
+    "openai-codex/gpt-6.3-astra": "medium",
     "openai-codex/gpt-6-sol": "max",
     "openai-codex/gpt-6.1-sol": "xhigh",
     "openai-codex/gpt-6.1-terra": "max",
     "openrouter/deepseek/deepseek-v4.1-flash": "off",
     "google-ai-ultra/gemini-4-neon": "high",
     "google/gemini-4-neon": "high",
-    "google-ai-ultra/gemini-4-hydrogen": "xhigh",
-    "google/gemini-4-hydrogen": "xhigh"
+    "google-ai-ultra/gemini-helium": "xhigh",
+    "google/gemini-helium": "xhigh"
   },
   "enabledModels": [
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6.3-astra",
     "google-ai-ultra/gemini-4-neon",
-    "google-ai-ultra/gemini-4-hydrogen",
-    "google/gemini-4-neon"
+    "google-ai-ultra/gemini-helium",
+    "google/gemini-4-neon",
+    "openrouter/deepseek/deepseek-v4.1-flash-1214"
   ],
   "compaction": {
     "modelOverrides": {
@@ -34,10 +36,10 @@
       "google/gemini-4-neon": {
         "reserveTokens": 648576
       },
-      "google-ai-ultra/gemini-4-hydrogen": {
+      "google-ai-ultra/gemini-helium": {
         "reserveTokens": 648576
       },
-      "google/gemini-4-hydrogen": {
+      "google/gemini-helium": {
         "reserveTokens": 648576
       }
     }
@@ -51,7 +53,7 @@
     "npm:@tifan/pi-inline-skills@1.0.8"
   ],
   "pi-codex-fast": {
-    "mode": "fast"
+    "mode": "off"
   },
   "extensions": [
     "/Users/hj/.hindsight/coding-agents/dist/pi.js",

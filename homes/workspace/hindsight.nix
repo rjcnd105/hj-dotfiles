@@ -54,11 +54,11 @@ in
         "${config.home.homeDirectory}/study-g/little-bird-village" = "coding-agent::little-bird-village";
       };
       # Codex 앱의 프로젝트 없는 대화와 자동화는 `~/Documents/Codex/<날짜>/<이름>`에서 떠서
-      # 이름마다 bank를 만든다. hc-team worktree와 /tmp·/var/folders 테스트 디렉터리도
+      # 이름마다 bank를 만든다. hj-team worktree와 /tmp·/var/folders 테스트 디렉터리도
       # 불필요한 임시 bank를 만들지 않도록 기억을 끈다.
       paths = {
         "${config.home.homeDirectory}/Documents/Codex".disabled = true;
-        "${config.home.homeDirectory}/.local/state/hc-team/runs".disabled = true;
+        "${config.home.homeDirectory}/.local/state/hj-team/runs".disabled = true;
         "/tmp".disabled = true;
         "/private/tmp".disabled = true;
         "/var/folders".disabled = true;

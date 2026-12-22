@@ -79,7 +79,7 @@ sops 템플릿의 `restartUnits`에는 이미 있는 유닛만 넣는다. 없는
 
 스킬 `hindsight-coding-agent`는 `homes/workspace/hindsight.nix`가 버전 독립 별칭 `~/.hindsight/skill`로 노출하고, `files/workspace/.agents/skills`·`.claude/skills`의 out-of-store 심링크는 이 별칭만 가리킨다(Antigravity용 `~/.gemini/config/skills/hindsight-coding-agent`도 동일 모듈이 직접 링크한다). 별칭 도입 이전 generation으로 롤백할 때는 두 out-of-store 심링크도 함께 되돌려야 한다.
 
-`hc-team`은 Hindsight에 직접 쓰지 않는다. run 회고(`retro.md`)와 SIM ledger(`.hc-team/sim-ledger.jsonl`)는 로컬 파일이고, 세션을 넘는 교훈은 PO 세션 retain으로만 들어간다.
+`hj-team`은 Hindsight에 직접 쓰지 않는다. run 회고(`retro.md`)와 SIM ledger(`.hj-team/sim-ledger.jsonl`)는 로컬 파일이고, 세션을 넘는 교훈은 PO 세션 retain으로만 들어간다.
 
 Codex와 Claude Code는 `files/workspace/.local/scripts/hindsight-mcp-launcher` (`~/.local/scripts/hindsight-mcp-launcher`)를 통해 Hindsight MCP를 실행한다. 이 런처는 `~/.local/bin/mcp-lazy`가 있으면 180초 유휴 회수·`HINDSIGHT_*` 환경 변수 및 `~/.hindsight/coding-agent.json` 기반 캐시 키로 실행하고, 새 머신이나 롤백 등으로 `mcp-lazy`가 아직 없으면 `node --preserve-symlinks-main`으로 자동 폴백한다. Codex는 위 표의 `config.toml`에서 관리한다.
 

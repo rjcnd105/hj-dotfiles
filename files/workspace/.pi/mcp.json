@@ -1,11 +1,11 @@
 {
   "mcpServers": {
-    "hc-team": {
+    "hj-team": {
       "args": [
         "mcp"
       ],
-      "command": "hc-team",
-      "description": "Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hc-team squads",
+      "command": "hj-team",
+      "description": "Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hj-team squads",
       "exposure": "codemode"
     },
     "iphone": {
@@ -15,6 +15,14 @@
       ],
       "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
       "description": "Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)",
+      "exposure": "codemode"
+    },
+    "agent-device": {
+      "args": [
+        "mcp"
+      ],
+      "command": "/Users/hj/.local/bin/agent-device",
+      "description": "Fast Android & mobile device control (bundled snapshot-helper & Unicode/Korean IME helper, ref-based diff snapshots, CLI & MCP)",
       "exposure": "codemode"
     }
   }

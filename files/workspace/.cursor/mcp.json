@@ -8,11 +8,18 @@
       "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
       "type": "stdio"
     },
-    "hc-team": {
+    "hj-team": {
       "args": [
         "mcp"
       ],
-      "command": "hc-team",
+      "command": "hj-team",
+      "type": "stdio"
+    },
+    "agent-device": {
+      "args": [
+        "mcp"
+      ],
+      "command": "/Users/hj/.local/bin/agent-device",
       "type": "stdio"
     }
   }

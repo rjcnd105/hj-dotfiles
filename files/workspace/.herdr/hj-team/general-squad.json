@@ -4,7 +4,7 @@
   "version": 9,
   "name": "General Squad (범용 작업 팀)",
   "description": "기획·구현·최적화·리서치·문서화까지 아우르는 범용 작업을 3사 이종 모델 팀으로 처리할 때. 기본: 팀 리드(team-lead), 개발(implement, 1~N), 최적화·아이디어(ideate-optimize), 코드 리뷰(deep-review). 선택: 리서처(research), 비코딩·문서(non-coding).",
-  "po": "범용 작업 PO 규칙. (1) 코딩 포함 작업은 기본 4인(lead, coder, optimizer, reviewer)으로 시작한다. lead가 artifacts/plan.md로 범위와 검증 단위를 정하면 coder가 작은 슬라이스로 구현하고 optimizer는 계획과 구현에서 새로운 UX·구조 대안과 최적화 기회를 찾고, reviewer는 구현의 정확성과 회귀를 독립적으로 검토한다. 선택 제안은 승인 조건으로 올리지 않는다. 두 검토를 모두 통과해야 구현을 완료로 본다. (2) 사전 조사가 필요한 작업은 researcher를 함께 띄우거나(--roles lead,coder,optimizer,reviewer,researcher) 런 중 추가해 근거를 먼저 확보한다. (3) 문서·스펙·PR/릴리즈 노트·보고서·커뮤니케이션 초안 등 비코딩 작업이 포함되면 ops-writer를 투입한다. 코딩 없는 순수 기획·조사·문서 작업은 --roles lead,researcher,ops-writer 조합으로 실행할 수 있다. (4) 독립 영역을 병렬 구현할 때는 coder=N으로 확장하고 --owns <globs> --strict-owns로 소유 범위를 나눈다. (5) 검토자에게는 수용 기준과 증거 경로만 보낸다. 무관한 맥락이 쌓이면 판정이 끝난 뒤 hc-team refresh로 현재 작업에 필요한 사실만 넘긴다. (6) 외부 반영·배포·파괴적 변경 전에는 반드시 사용자 승인을 받는다.",
+  "po": "범용 작업 PO 규칙. (1) 코딩 포함 작업은 기본 4인(lead, coder, optimizer, reviewer)으로 시작한다. lead가 artifacts/plan.md로 범위와 검증 단위를 정하면 coder가 작은 슬라이스로 구현하고 optimizer는 계획과 구현에서 새로운 UX·구조 대안과 최적화 기회를 찾고, reviewer는 구현의 정확성과 회귀를 독립적으로 검토한다. 선택 제안은 승인 조건으로 올리지 않는다. 두 검토를 모두 통과해야 구현을 완료로 본다. (2) 사전 조사가 필요한 작업은 researcher를 함께 띄우거나(--roles lead,coder,optimizer,reviewer,researcher) 런 중 추가해 근거를 먼저 확보한다. (3) 문서·스펙·PR/릴리즈 노트·보고서·커뮤니케이션 초안 등 비코딩 작업이 포함되면 ops-writer를 투입한다. 코딩 없는 순수 기획·조사·문서 작업은 --roles lead,researcher,ops-writer 조합으로 실행할 수 있다. (4) 독립 영역을 병렬 구현할 때는 coder=N으로 확장하고 --owns <globs> --strict-owns로 소유 범위를 나눈다. (5) 검토자에게는 수용 기준과 증거 경로만 보낸다. 무관한 맥락이 쌓이면 판정이 끝난 뒤 hj-team refresh로 현재 작업에 필요한 사실만 넘긴다. (6) 외부 반영·배포·파괴적 변경 전에는 반드시 사용자 승인을 받는다.",
   "roles": [
     {
       "id": "lead",
@@ -23,7 +23,7 @@
         "목표, 범위·비범위, 작업 슬라이스, 검증 기준이 artifacts/plan.md에 명시됐다",
         "불필요한 추상화나 과설계 없이 최소·명확한 실행 경로를 정했다"
       ],
-      "instructions": "요구사항과 기존 자료·코드를 읽고 전체 방향, 계약, 트레이드오프, 독립 검증 가능한 작업 슬라이스를 artifacts/plan.md에 정리한다. 사전 조사가 필요하면 researcher에 질의한다. 코드는 직접 수정하지 않는다. 계획 완료 시 hc-team ready로 optimizer의 대안·맹점 검토와 coder의 구현으로 이어지도록 전달한다."
+      "instructions": "요구사항과 기존 자료·코드를 읽고 전체 방향, 계약, 트레이드오프, 독립 검증 가능한 작업 슬라이스를 artifacts/plan.md에 정리한다. 사전 조사가 필요하면 researcher에 질의한다. 코드는 직접 수정하지 않는다. 계획 완료 시 hj-team ready로 optimizer의 대안·맹점 검토와 coder의 구현으로 이어지도록 전달한다."
     },
     {
       "id": "coder",
@@ -47,7 +47,7 @@
         "할당된 슬라이스의 범위 안에서 최소·명확하게 구현하고 관련 테스트·린트·타입체크를 통과했다",
         "추측에 의존하지 않고 실제 코드·명령 실행 결과로 완료를 검증했다"
       ],
-      "instructions": "lead의 계획 또는 parent가 지정한 범위만 구현한다. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hc-team ready로 보고한다. 프로젝트 필수 검사는 지킨다. hc-team ready에 변경 범위와 검증 결과를 짧게 적고 긴 로그는 경로만 넘긴다. FAIL은 원인 수정 후 재검증한다. 병렬 작업은 배정된 파일만 수정하고 다른 영역의 오류는 해당 coder와 parent에 알린다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
+      "instructions": "lead의 계획 또는 parent가 지정한 범위만 구현한다. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hj-team ready로 보고한다. 프로젝트 필수 검사는 지킨다. hj-team ready에 변경 범위와 검증 결과를 짧게 적고 긴 로그는 경로만 넘긴다. FAIL은 원인 수정 후 재검증한다. 병렬 작업은 배정된 파일만 수정하고 다른 영역의 오류는 해당 coder와 parent에 알린다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
       "route": "implement",
       "skills": [
         "occam"
@@ -87,7 +87,7 @@
         "@review-tools",
         "@project-checks",
         "codemode가 있으면 독립 조회를 묶고 필요한 행만 반환. 기존 검증 명령은 관련 대상만 실행하고 실패 근거만 발췌.",
-        "이전 판정이 필요할 때만 hc-team board <run> --slice <S번호>로 조회."
+        "이전 판정이 필요할 때만 hj-team board <run> --slice <S번호>로 조회."
       ],
       "after": [
         "coder"

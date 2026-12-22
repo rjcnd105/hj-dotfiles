@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook codex 2>/dev/null || true",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hj-team\" human hook --hook codex 2>/dev/null || true",
             "timeout": 15
           }
         ]
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hc-team\" human hook --hook codex 2>/dev/null || true",
+            "command": "[ -n \"${HC_TERMINAL_ID:-}\" ] && \"$HOME/.local/bin/hj-team\" human hook --hook codex 2>/dev/null || true",
             "timeout": 8
           }
         ]
