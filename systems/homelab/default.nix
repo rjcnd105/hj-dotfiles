@@ -54,6 +54,7 @@ in
     ./github-actions-runner.nix
     ./thermal-alert.nix
     ./operator.nix
+    ./unit-notify.nix
     ./comin-notify.nix
     ./backup.nix
     ./beszel.nix
@@ -62,7 +63,7 @@ in
     ./tailscale-dns.nix
   ];
 
-  # Tailscale(tailscale0) TCP 445 전용 외장 디스크(Btrfs @disk + btrbk + Samba).
+  # Tailscale(tailscale0) TCP 445 전용 외장 디스크(Btrfs /srv/homelab-disk/data + btrbk + Samba).
   homelab.disk = {
     enable = true;
     samba.enable = true;

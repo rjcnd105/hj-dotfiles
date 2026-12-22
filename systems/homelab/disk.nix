@@ -3,7 +3,7 @@
 # 저메모리(smbd 수십 MB)·유선 1GbE 대역폭·단순 복구를 확보한다.
 #
 # 2단계 배포 규칙:
-#   1) homelab.disk.enable = true (samba.enable = false): Btrfs @disk 서브볼륨·쿼터·btrbk·sops 시크릿 선반영
+#   1) homelab.disk.enable = true (samba.enable = false): Btrfs /srv/homelab-disk/data 서브볼륨·쿼터·btrbk·sops 시크릿 선반영
 #   2) homelab.disk.samba.enable = true: Samba + smbpasswd 동기화 + tailscale0 TCP 445 활성화
 {
   config,
@@ -64,11 +64,12 @@ in
     minProtocol = lib.mkOption {
       type = lib.types.enum [
         "SMB2_10"
+        "SMB3_00"
         "SMB3"
         "SMB3_11"
       ];
       default = "SMB2_10";
-      description = "Minimum SMB protocol version (raise to SMB3 after verifying Galaxy My Files compatibility).";
+      description = "Minimum SMB protocol version (use SMB3_00 or SMB3_11 after verifying client dialects via smbstatus).";
     };
   };
 
@@ -90,6 +91,7 @@ in
         description = "Apply Btrfs simple quota limit to homelab external disk";
         wantedBy = [ "multi-user.target" ];
         after = [ "systemd-tmpfiles-setup.service" ];
+        onFailure = [ "homelab-unit-notify@%n.service" ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
@@ -122,6 +124,7 @@ in
           "systemd-tmpfiles-setup.service"
           "homelab-disk-quota.service"
         ];
+        onFailure = [ "homelab-unit-notify@%n.service" ];
       };
 
       services.btrfs.autoScrub = {
@@ -129,6 +132,8 @@ in
         interval = "monthly";
         fileSystems = [ "/" ];
       };
+
+      systemd.services."btrfs-scrub@".onFailure = [ "homelab-unit-notify@%p.service" ];
     })
 
     (lib.mkIf (cfg.enable && cfg.samba.enable) {
@@ -177,8 +182,9 @@ in
             "server min protocol" = cfg.minProtocol;
             "smb encrypt" = "desired";
             "server multi channel support" = "no";
-            "vfs objects" = "catia fruit streams_xattr";
+            "vfs objects" = "catia fruit streams_xattr btrfs";
             "fruit:aapl" = "yes";
+            "fruit:copyfile" = "yes";
             "fruit:encoding" = "native";
             "fruit:metadata" = "stream";
             "fruit:model" = "MacSamba";
@@ -244,8 +250,9 @@ in
         serviceConfig = {
           Restart = "on-failure";
           RestartSec = "5s";
-          MemoryHigh = "256M";
-          MemoryMax = "512M";
+          # cgroup v2는 회수 가능한 커널 file page cache까지 과금하므로 MemoryHigh를 두면
+          # 1GbE 대용량 전송이 스로틀된다. 폭주 방지용 MemoryMax만 넉넉하게 둔다.
+          MemoryMax = "2G";
         };
       };
     })

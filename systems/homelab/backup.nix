@@ -34,6 +34,15 @@ in
     owner = "root";
   };
 
+  # 디스크 백업은 DB 백업과 같은 R2 버킷의 별도 prefix를 사용해 forget --prune 배타 락 충돌을 막는다.
+  sops.templates."restic-homelab-disk-repo" = lib.mkIf diskBackupEnabled {
+    content = ''
+      ${config.sops.placeholder.BACKUP_RESTIC_REPOSITORY}/homelab-disk
+    '';
+    mode = "0400";
+    owner = "root";
+  };
+
   systemd.tmpfiles.rules = [ "d ${dumpDir} 0700 root root - -" ];
 
   services.restic.backups.homelab = {
@@ -41,7 +50,7 @@ in
     repositoryFile = config.sops.secrets.BACKUP_RESTIC_REPOSITORY.path;
     passwordFile = config.sops.secrets.BACKUP_RESTIC_PASSWORD.path;
     environmentFile = config.sops.templates."restic-r2.env".path;
-    paths = [ dumpDir ] ++ lib.optional diskBackupEnabled diskSnapDir;
+    paths = [ dumpDir ];
     exclude = [ "*.tmp.*" ];
     backupPrepareCommand = ''
       set -euo pipefail
@@ -54,16 +63,39 @@ in
           | ${pkgs.zstd}/bin/zstd -q -f -o "$tmp"
         mv -f "$tmp" ${dumpDir}/"$db".sql.zst
       done
-      ${lib.optionalString diskBackupEnabled ''
-        if [ -e ${diskSnapDir} ]; then
-          ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${diskSnapDir}
-        fi
-        if [ -d ${lib.escapeShellArg config.homelab.disk.dataDir} ]; then
-          ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot -r ${lib.escapeShellArg config.homelab.disk.dataDir} ${diskSnapDir}
-        fi
-      ''}
     '';
-    backupCleanupCommand = lib.mkIf diskBackupEnabled ''
+    pruneOpts = [
+      "--keep-daily 7"
+      "--keep-weekly 4"
+    ];
+    timerConfig = {
+      OnCalendar = "*-*-* 04:30:00";
+      Persistent = true;
+      RandomizedDelaySec = "15m";
+    };
+  };
+
+  services.restic.backups.homelab-disk = lib.mkIf diskBackupEnabled {
+    initialize = true;
+    repositoryFile = config.sops.templates."restic-homelab-disk-repo".path;
+    passwordFile = config.sops.secrets.BACKUP_RESTIC_PASSWORD.path;
+    environmentFile = config.sops.templates."restic-r2.env".path;
+    paths = [ diskSnapDir ];
+    exclude = [ "*.tmp.*" ];
+    extraBackupArgs = [
+      "--exclude-if-present"
+      ".nobackup"
+    ];
+    backupPrepareCommand = ''
+      set -euo pipefail
+      if [ -e ${diskSnapDir} ]; then
+        ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${diskSnapDir}
+      fi
+      if [ -d ${lib.escapeShellArg config.homelab.disk.dataDir} ]; then
+        ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot -r ${lib.escapeShellArg config.homelab.disk.dataDir} ${diskSnapDir}
+      fi
+    '';
+    backupCleanupCommand = ''
       if [ -e ${diskSnapDir} ]; then
         ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${diskSnapDir} || true
       fi
@@ -73,7 +105,7 @@ in
       "--keep-weekly 4"
     ];
     timerConfig = {
-      OnCalendar = "*-*-* 04:30:00";
+      OnCalendar = "*-*-* 04:45:00";
       Persistent = true;
       RandomizedDelaySec = "15m";
     };
@@ -91,5 +123,17 @@ in
       "network-online.target"
     ];
     wants = [ "network-online.target" ];
+    onFailure = [ "homelab-unit-notify@%n.service" ];
+  };
+
+  systemd.services.restic-backups-homelab-disk = lib.mkIf diskBackupEnabled {
+    requires = [ "sops-install-secrets.service" ];
+    after = [
+      "sops-install-secrets.service"
+      "homelab-disk-quota.service"
+      "network-online.target"
+    ];
+    wants = [ "network-online.target" ];
+    onFailure = [ "homelab-unit-notify@%n.service" ];
   };
 }
