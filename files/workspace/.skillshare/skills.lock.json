@@ -3,8 +3,13 @@
   "skills": {
     "agent-desktop": {
       "source": "github.com/vercel-labs/agent-desktop/skills/agent-desktop",
-      "commit": "e0f9adf237f3027f9799e4cc00e83e481758c799",
-      "tree_hash": "0a8a50860d81b649fdb2c2c5a5aed6e0c29fff9e"
+      "commit": "433a9ca3624e44ebdd56827e9b5017fb19803a32",
+      "tree_hash": "526fcb2e5e6d7f4a4c3167b0d1b0b36eb87a7f37"
+    },
+    "agent-device": {
+      "source": "github.com/callstack/agent-device/skills/agent-device",
+      "commit": "48d8f5808f0a6571f29d8ab6119303d22c573198",
+      "tree_hash": "862526eef491039f09f5f75b6c6ff3c12e287fb2"
     },
     "architect": {
       "source": "github.com/backnotprop/pstack/skills/architect",
@@ -63,8 +68,8 @@
     },
     "figma": {
       "source": "github.com/heygen-com/hyperframes/skills/figma",
-      "commit": "273ef5a525178f5314645075827570258d5865a2",
-      "tree_hash": "65c549b13d446caaf1c71e97a2d9e54688d5f494"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "a3fc04ca5681a0e1d9eb80ce4f99851ff64b550f"
     },
     "figure-it-out": {
       "source": "github.com/backnotprop/pstack/skills/figure-it-out",
@@ -98,18 +103,18 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "5cbd5ef030284ca0bcb43fbf746e8427b165b994",
-      "tree_hash": "3947b5555871d13f8b8a0e96c17847b32d8ec0f0"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "dd12e6a5e5802cb145952478454979b1d10a7b9a"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "5cbd5ef030284ca0bcb43fbf746e8427b165b994",
-      "tree_hash": "a67e308427c92b1c77a6c69f5077bd8e92d14e9a"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "f82c7603ed80520fd70d0f52e7bbdf24f4e148e1"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",
-      "commit": "b573c1c4d9aedfe83fc40dcdbf963b02d6d846e7",
-      "tree_hash": "b0e3ff11c4abe6ff5ef9547b7452a29c327f95bd"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "c01fe79b374506e4f65c20009332cf771989082c"
     },
     "in-your-own-words": {
       "source": "github.com/backnotprop/pstack/skills/in-your-own-words",
@@ -167,8 +172,8 @@
     },
     "media-use": {
       "source": "github.com/heygen-com/hyperframes/skills/media-use",
-      "commit": "1d942b4516b1758417e476385ff429fe41f834ba",
-      "tree_hash": "af26604251d46778e3476b3591918c2836885bc4"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "922739e98f210e1b3aff539cb522a989dd1c4d2a"
     },
     "modern-react-guidance": {
       "source": "github.com/adhhamdev/modern-react-guidance",
@@ -206,8 +211,8 @@
     },
     "poteto-mode": {
       "source": "github.com/backnotprop/pstack/skills/poteto-mode",
-      "commit": "16c0dd4f8ba0b3a56e73216298948df6950f2d55",
-      "tree_hash": "99ee86294bac621b5d256acdecf14edaeffce20b"
+      "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+      "tree_hash": "337367a558b40c74bbb25d966cfb9b2b6cba567d"
     },
     "principle-attack-the-premise": {
       "source": "github.com/backnotprop/pstack/skills/principle-attack-the-premise",
@@ -346,13 +351,13 @@
     },
     "remotion-to-hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/remotion-to-hyperframes",
-      "commit": "3beb016b99712224e79e9401ecaa06959454a7fc",
-      "tree_hash": "24b955ca0f89b7b979aec2813837281ef0c49938"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "c4b0610fbe05e487a4849ac88fbaf8c429848c10"
     },
     "setup-pstack": {
       "source": "github.com/backnotprop/pstack/skills/setup-pstack",
-      "commit": "c3464c11c60b1352d5e8f5f0428a3a6943837568",
-      "tree_hash": "33393492e19dd18116f6dfec14dd9b25e51b9cf0"
+      "commit": "8dc8b6a4d148e04599f0f09ea5043e7a8f87a343",
+      "tree_hash": "1805179920434baad7415f301709dadce205b36e"
     },
     "sharpen": {
       "source": "github.com/backnotprop/pstack/skills/sharpen",
@@ -366,8 +371,8 @@
     },
     "slideshow": {
       "source": "github.com/heygen-com/hyperframes/skills/slideshow",
-      "commit": "eafdff53b0373a23b24af5c79ea53170d60a6114",
-      "tree_hash": "113f8ad097bded6442e40e471ea90d40c122f348"
+      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
+      "tree_hash": "b6eff9a7e087a4b6e259cdeebe204dbd6ba2d8fd"
     },
     "socratic-tutor": {
       "source": "github.com/janestreet/agent_skills/socratic-tutor",

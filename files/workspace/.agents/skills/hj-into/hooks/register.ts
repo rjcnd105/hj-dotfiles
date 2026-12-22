@@ -2,7 +2,7 @@ import type { EngineInterface, PromptAutocompleteSuggestion, Register } from 'cl
 
 type Row = PromptAutocompleteSuggestion
 
-const COMMAND = /^\/into\s+/
+const COMMAND = /^\/hj-into\s+/
 
 // The depth levels SKILL.md names, in its order.
 const LEVELS: readonly Row[] = [
@@ -13,7 +13,7 @@ const LEVELS: readonly Row[] = [
 const LEVEL_WORDS = new Set(['간단히', '자세히', '아주'])
 
 /**
- * Rows for the token typed after `/into`: formats until one is given, then
+ * Rows for the token typed after `/hj-into`: formats until one is given, then
  * levels until one is given. Nothing once a word is neither (the material).
  */
 export function suggest(head: string, token: string, formats: readonly Row[]): Row[] {

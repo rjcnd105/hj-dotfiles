@@ -1,0 +1,5 @@
+{
+  "name": "hj-into",
+  "version": "0.1.0",
+  "description": "Tab completion for /hj-into arguments: the formats in formats/ and the depth levels."
+}
