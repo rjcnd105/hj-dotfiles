@@ -35,13 +35,13 @@ test("manual skills stay registered but aren't advertised; jj remains project-sp
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const repo = join(cwd, "repo");
   mkdirSync(join(repo, ".jj"), { recursive: true });
-  const skills = [...manualSkills, "jj", "hc-team"].map(name => ({ name }));
+  const skills = [...manualSkills, "jj", "hj-team"].map(name => ({ name }));
   const copy = structuredClone(skills);
   const { before_agent_start } = loadHooks();
   for (const dir of [cwd, repo, join(repo, "sub")]) {
     const options = { cwd: dir, skills };
     before_agent_start({ messageType: "user", prompt: "hello", systemPromptOptions: options });
-    assert.deepEqual(options.skills.map(s => s.name), dir === cwd ? ["hc-team"] : ["jj", "hc-team"]);
+    assert.deepEqual(options.skills.map(s => s.name), dir === cwd ? ["hj-team"] : ["jj", "hj-team"]);
     assert.deepEqual(skills, copy);
   }
 });

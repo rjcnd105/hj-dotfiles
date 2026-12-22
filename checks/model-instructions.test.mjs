@@ -34,7 +34,7 @@ test("Pi adds guidance to the request without changing history or losing tools",
   const before = structuredClone(messages);
   const request = id => hooks.context_with_system({ messages }, { model: { id } });
   const result = request("gpt-6.3-astra").messages;
-  assert.match(result[0].sections.model_instructions, /Acceptance criteria/);
+  assert.match(result[0].sections.model_instructions, /관찰 가능한 결과[\s\S]*다른 방법을 시도/);
   assert.equal(result[0].sections.base, "keep");
   assert.deepEqual(result[0].toolsAdded, before[0].toolsAdded);
   assert.deepEqual(result[1], before[1]);
@@ -55,7 +55,7 @@ test("agy PreInvocation uses modelName and emits guidance once per conversation 
   }
   const model = "provider/gpt-6.3-astra-high";
   const [step] = invoke(model);
-  assert.match(step.systemMessage.systemMessage, /Acceptance criteria/);
+  assert.match(step.systemMessage.systemMessage, /관찰 가능한 결과/);
   assert.deepEqual(invoke(model, "test", 1), []);
   assert.deepEqual(invoke(model, "child"), [step]);
   assert.deepEqual(invoke("unconfigured-test-model"), []);
@@ -84,12 +84,12 @@ test("only hook model metadata selects guidance; Codex avoids repeated context",
   const model = "gpt-6.3-astra";
   const other = "unconfigured-test-model";
   assert.equal(invoke("claude", "SessionStart", {}), "");
-  assert.match(invoke("claude", "PostModelSwitch", { from_model: other, to_model: model }), /Acceptance criteria/);
+  assert.match(invoke("claude", "PostModelSwitch", { from_model: other, to_model: model }), /관찰 가능한 결과/);
   assert.equal(invoke("claude", "PostModelSwitch", { from_model: model, to_model: other }), "");
-  assert.match(invoke("codex", "SessionStart", { model }), /Acceptance criteria/);
+  assert.match(invoke("codex", "SessionStart", { model }), /관찰 가능한 결과/);
   assert.equal(invoke("codex", "UserPromptSubmit", { model }), "");
-  assert.match(invoke("codex", "SubagentStart", { model, agent_id: "child" }), /Acceptance criteria/);
-  assert.match(invoke("codex", "SessionStart", { model, source: "compact" }), /Acceptance criteria/);
+  assert.match(invoke("codex", "SubagentStart", { model, agent_id: "child" }), /관찰 가능한 결과/);
+  assert.match(invoke("codex", "SessionStart", { model, source: "compact" }), /관찰 가능한 결과/);
   assert.equal(invoke("codex", "UserPromptSubmit", { model: other }), "");
-  assert.match(invoke("codex", "UserPromptSubmit", { model }), /Acceptance criteria/);
+  assert.match(invoke("codex", "UserPromptSubmit", { model }), /관찰 가능한 결과/);
 });
