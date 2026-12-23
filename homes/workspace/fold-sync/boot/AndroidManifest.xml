@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.hj.foldsync.boot"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="7"
+    android:versionName="1.3.3">
 
     <uses-sdk
         android:minSdkVersion="34"
@@ -16,6 +16,7 @@
     <application
         android:allowBackup="false"
         android:debuggable="false"
+        android:icon="@drawable/ic_foldsync_tile"
         android:label="FoldSyncBoot">
 
         <receiver
@@ -40,6 +41,17 @@
             android:name=".IgniteJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".FoldSyncTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_foldsync_tile"
+            android:label="FoldSync"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name=".ProvisionProvider"

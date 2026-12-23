@@ -7,9 +7,10 @@
 #       인증 채널 기반 무-ADB OTA 자가 업그레이드(execv).
 #     * 실제 복사/붙여넣기 순간에만 FoldClipBridge(Java, -Xms2m -Xmx64m)를 온디맨드 기동하고
 #       30초간 추가 복사가 없으면 자동 종료(Scale-to-Zero)해 메모리를 ~0.9 MB PSS로 회수.
-#   - 폴드 부팅 자가 점화 (FoldSyncBoot, 13 KB APK, 평소 메모리 0 KB):
-#     * 재부팅 후 신뢰된 Wi-Fi 연결 시 2초만 깨어나 WRITE_SECURE_SETTINGS로 로컬 무선 디버깅 ON →
-#       127.0.0.1 TLS 1.3 mTLS(전용 페어링 키)로 fold-watch 자동 기동 → 즉시 OFF 및 종료.
+#   - 폴드 부팅·종료 자동 복구 (FoldSyncBoot, ~22 KB APK):
+#     * 재부팅·충전·주기 감시 시 인증된 루프백 헬스 프로브로 생존 확인 후, 죽어 있을 때만
+#       로컬 무선 디버깅 ON → 시리얼 선필터 NSD + Settings.Global shell 챌린지 검증 →
+#       127.0.0.1 TLS 1.3 mTLS로 fold-watch 자동 기동(A/B .prev 롤백 지원) → 즉시 OFF.
 #     * 평시·재부팅 시 모두 5555 포트와 USB 케이블 불필요 (FOLD_ADB_BOOTSTRAP=0).
 #   - 맥 상주 (~2–7 MB 물리 Footprint, 유휴 CPU 0%, 상주 adb 프로세스 0개):
 #     * Nix가 clang(ARC)으로 빌드한 네이티브 Objective-C 바이너리(fold-sync-mac, CFRunLoop) 1개.
@@ -167,8 +168,17 @@ let
             done
           else
             echo "[fold-sync] failed to build FoldClipBridge.java" >&2
+            /usr/bin/osascript -e 'display notification "FoldClipBridge.java 빌드 실패 — 직전 캐시로 폴백 시도" with title "fold-sync 경고"' >/dev/null 2>&1 || true
           fi
           rm -rf "$build_tmp"
+        fi
+      fi
+      # M7: Fall back to latest existing cached bridge jar if rebuild failed.
+      if [ ! -f "$BRIDGE_JAR" ]; then
+        fallback_jar="$(find "$STATE_DIR" -maxdepth 1 -type f -name 'fold-clip-bridge-*.jar' 2>/dev/null | sort -V | tail -n 1 || true)"
+        if [ -n "$fallback_jar" ]; then
+          echo "[fold-sync] falling back to cached $fallback_jar" >&2
+          BRIDGE_JAR="$fallback_jar"
         fi
       fi
 
@@ -198,8 +208,17 @@ let
             done
           else
             echo "[fold-sync] failed to build fold-watch.c" >&2
+            /usr/bin/osascript -e 'display notification "fold-watch.c 빌드 실패 — 직전 캐시로 폴백 시도" with title "fold-sync 경고"' >/dev/null 2>&1 || true
           fi
           rm -rf "$cbuild_tmp"
+        fi
+      fi
+      # M7: Fall back to latest existing cached fold-watch binary if rebuild failed.
+      if [ ! -x "$WATCH_BIN" ]; then
+        fallback_watch="$(find "$STATE_DIR" -maxdepth 1 -type f -perm -111 -name 'fold-watch-*' ! -name '*.meta' 2>/dev/null | sort -V | tail -n 1 || true)"
+        if [ -n "$fallback_watch" ]; then
+          echo "[fold-sync] falling back to cached $fallback_watch" >&2
+          WATCH_BIN="$fallback_watch"
         fi
       fi
 
@@ -259,6 +278,7 @@ let
         build                                Build FoldSyncBoot.apk and dedicated RSA-2048 ADB key
         pair <ip:pair_port> <6digit_code>    Pair dedicated key with Fold Wireless Debugging (once)
         install [adb_serial]                 Install APK, grant permissions, stream config/key, test ignite
+        recover <ip:tls_port>                Connect via manual Wireless Debugging, push fresh bins & reinstall
         lock-5555 [adb_serial]               Set FOLD_ADB_BOOTSTRAP=0 and close port 5555 (adb usb)
       EOF
       }
@@ -340,11 +360,13 @@ let
           rm -f "$tmp_cert"
         fi
 
-        # 3. Compile, dex, align, and sign FoldSyncBoot.apk
+        # 3. Compile resources + Java, dex, align, and sign FoldSyncBoot.apk
         local tmpd
         tmpd="$(mktemp -d)"
         mkdir -p "$tmpd/cls" "$tmpd/dex"
-        "$bt_dir/aapt2" link -I "$android_jar" --manifest "${bootSrcDir}/AndroidManifest.xml" -o "$tmpd/base.apk"
+        "$bt_dir/aapt2" compile --dir "${bootSrcDir}/res" -o "$tmpd/res.zip"
+        "$bt_dir/aapt2" link -I "$android_jar" --manifest "${bootSrcDir}/AndroidManifest.xml" \
+          -o "$tmpd/base.apk" "$tmpd/res.zip"
         "$javac_bin" --release 11 -Xlint:all -Werror -cp "$android_jar" -d "$tmpd/cls" \
           "${bootSrcDir}"/src/com/hj/foldsync/boot/*.java
         "$bt_dir/d8" --min-api 34 --lib "$android_jar" --output "$tmpd/dex" \
@@ -423,20 +445,22 @@ let
         sync_port="''${FOLD_SYNC_PORT:-49876}"
         shot_dir="''${FOLD_SCREENSHOT_DIR:-/sdcard/DCIM/Screenshots}"
         token_hex="$(tr -d '\r\n ' < "$TOKEN_FILE")"
-        local p12_pass
+        local p12_pass device_serial
         p12_pass="$(tr -d '\r\n' < "$P12_PASS_FILE")"
+        device_serial="$("$adb_bin" -s "$serial" shell getprop ro.serialno | tr -d '\r\n ')"
 
         "$adb_bin" -s "$serial" install -r -g "$BOOT_APK"
         "$adb_bin" -s "$serial" shell "
           pm grant com.hj.foldsync.boot android.permission.WRITE_SECURE_SETTINGS
+          settings put global adb_allowed_connection_time 0
           dumpsys deviceidle whitelist +com.hj.foldsync.boot >/dev/null
           cmd appops set com.hj.foldsync.boot RUN_IN_BACKGROUND allow
           cmd appops set com.hj.foldsync.boot RUN_ANY_IN_BACKGROUND allow
         "
         # Stream dedicated key & config directly over Binder FD into app filesDir (0600, zero /data/local/tmp secret files)
         "$adb_bin" -s "$serial" shell "content write --uri content://com.hj.foldsync.boot.provision/p12" < "$BOOT_P12"
-        printf 'mac_ip=%s\nsync_port=%s\nshot_dir=%s\ntoken_hex=%s\np12_pass=%s\n' \
-          "$mac_ip" "$sync_port" "$shot_dir" "$token_hex" "$p12_pass" \
+        printf 'mac_ip=%s\nsync_port=%s\nshot_dir=%s\ntoken_hex=%s\np12_pass=%s\ndevice_serial=%s\n' \
+          "$mac_ip" "$sync_port" "$shot_dir" "$token_hex" "$p12_pass" "$device_serial" \
           | "$adb_bin" -s "$serial" shell "content write --uri content://com.hj.foldsync.boot.provision/config"
 
         # Verify self-ignition live (brief settle after install so MY_PACKAGE_REPLACED job finishes first)
@@ -444,7 +468,53 @@ let
         "$adb_bin" -s "$serial" shell "logcat -c"
         "$adb_bin" -s "$serial" shell "am broadcast -a com.hj.foldsync.boot.IGNITE -n com.hj.foldsync.boot/.ManualIgniteReceiver --ez force true"
         sleep 5
-        "$adb_bin" -s "$serial" shell "logcat -d -s FoldSyncBoot"
+        "$adb_bin" -s "$serial" shell "logcat -d -s FoldSyncBoot" || true
+      }
+
+      cmd_recover() {
+        if [ $# -lt 1 ] || [ -z "$1" ]; then
+          echo "Usage: fold-sync-setup-boot recover <ip:tls_port>" >&2
+          exit 2
+        fi
+        local target="$1"
+        local adb_bin
+        adb_bin="$(command -v adb)"
+        ensure_build
+        "$adb_bin" connect "$target"
+        if [ "$("$adb_bin" -s "$target" get-state 2>/dev/null || true)" != "device" ]; then
+          echo "[fold-sync-setup-boot] failed to connect to $target" >&2
+          exit 1
+        fi
+        # Push current local fold-watch, bridge jar, and pinned scrcpy-server cleanly
+        local watch_bin bridge_jar wbase bbase wh bh fp
+        watch_bin="$(find "$STATE_DIR" -maxdepth 1 -type f -perm -111 -name 'fold-watch-*' ! -name '*.meta' 2>/dev/null | sort -V | tail -n 1 || true)"
+        bridge_jar="$(find "$STATE_DIR" -maxdepth 1 -type f -name 'fold-clip-bridge-*.jar' 2>/dev/null | sort -V | tail -n 1 || true)"
+        if [ ! -x "$watch_bin" ] || [ ! -f "$bridge_jar" ]; then
+          echo "[fold-sync-setup-boot] missing local fold-watch or bridge jar in $STATE_DIR" >&2
+          exit 1
+        fi
+        wbase="$(basename "$watch_bin")"
+        bbase="$(basename "$bridge_jar")"
+        wh="''${wbase#fold-watch-}"
+        bh="''${bbase#fold-clip-bridge-}"
+        bh="''${bh%.jar}"
+        "$adb_bin" -s "$target" push "${scrcpyServer}" "/data/local/tmp/fold-sync-scrcpy-${scrcpyServerVer}.jar.tmp" >/dev/null
+        "$adb_bin" -s "$target" push "$bridge_jar" "/data/local/tmp/''${bbase}.tmp" >/dev/null
+        "$adb_bin" -s "$target" push "$watch_bin" "/data/local/tmp/''${wbase}.tmp" >/dev/null
+        fp="$("$adb_bin" -s "$target" shell getprop ro.build.fingerprint | tr -d '\r\n')"
+        "$adb_bin" -s "$target" shell "
+          chmod 444 '/data/local/tmp/fold-sync-scrcpy-${scrcpyServerVer}.jar.tmp' '/data/local/tmp/''${bbase}.tmp'
+          chmod 755 '/data/local/tmp/''${wbase}.tmp'
+          mv -f '/data/local/tmp/fold-sync-scrcpy-${scrcpyServerVer}.jar.tmp' '/data/local/tmp/fold-sync-scrcpy-${scrcpyServerVer}.jar'
+          mv -f '/data/local/tmp/''${bbase}.tmp' '/data/local/tmp/''${bbase}'
+          mv -f '/data/local/tmp/''${wbase}.tmp' '/data/local/tmp/''${wbase}'
+          rm -f /data/local/tmp/fold-watch.meta.prev
+        "
+        printf "WATCH_BIN='/data/local/tmp/%s'\nBRIDGE_JAR='/data/local/tmp/%s'\nSCRCPY_JAR='/data/local/tmp/fold-sync-scrcpy-${scrcpyServerVer}.jar'\nVER_TAG='%s:%s:${scrcpyServerVer}'\nBUILD_FP='%s'\n" \
+          "$wbase" "$bbase" "$wh" "$bh" "$fp" \
+          | "$adb_bin" -s "$target" shell "cat > /data/local/tmp/fold-watch.meta && chmod 644 /data/local/tmp/fold-watch.meta"
+        cmd_install "$target"
+        "$adb_bin" disconnect "$target" >/dev/null 2>&1 || true
       }
 
       cmd_lock_5555() {
@@ -474,6 +544,7 @@ let
         build) shift; ensure_build "$@" ;;
         pair) shift; cmd_pair "$@" ;;
         install) shift; cmd_install "$@" ;;
+        recover) shift; cmd_recover "$@" ;;
         lock-5555) shift; cmd_lock_5555 "$@" ;;
         -h|--help|"") usage ;;
         *) usage >&2; exit 2 ;;

@@ -4,18 +4,16 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Write-only provisioning provider protected by android.permission.DUMP (shell/system only).
+ * Write-only provisioning provider restricted strictly to shell (uid 2000) or root (uid 0).
  * Streams dedicated client.p12 and boot.properties directly over Binder FD into private
  * app filesDir (0600) without ever writing secrets to /data/local/tmp or CLI args.
- *
- * Usage from setup script:
- *   adb shell content write --uri content://com.hj.foldsync.boot.provision/p12 < client.p12
- *   adb shell content write --uri content://com.hj.foldsync.boot.provision/config < boot.properties
  */
 public class ProvisionProvider extends ContentProvider {
     @Override
@@ -25,6 +23,10 @@ public class ProvisionProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        int caller = Binder.getCallingUid();
+        if (caller != Process.SHELL_UID && caller != Process.ROOT_UID) {
+            throw new SecurityException("shell/root only");
+        }
         if (mode == null || !mode.contains("w")) {
             throw new SecurityException("write-only provider");
         }

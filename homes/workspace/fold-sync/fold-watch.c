@@ -1,15 +1,15 @@
-// Ultra-low-memory (~1 MB PSS) native Android watcher daemon for fold-sync v3-nano.
+// Ultra-low-memory (~0.9 MB PSS) native Android watcher daemon for fold-sync v3-nano.
 //
-// Responsibilities while idle (~1 MB PSS, 0 MB Java heap):
-//   1. Subscribes to Android IClipboard via libbinder_ndk.so (dynamic tx code, 0-arg callback).
-//   2. Watches /sdcard/DCIM/Screenshots via kernel inotify and streams new screenshots directly
-//      over Tailscale raw binary TCP (zero Java startup, zero temp files).
-//   3. Maintains authenticated (mutual HMAC-SHA256 challenge-response) raw binary TCP connection
-//      to Mac Tailscale IP with 30s PING / 90s timeout and exponential reconnect backoff.
-//   4. Spawns FoldClipBridge Java worker ONLY on demand when clipboard changes or Mac sends
-//      SET_TEXT / SET_IMG, and lets it scale back to zero after 30s idle.
-//
-// Token is read from stdin (1 hex line) and wiped from memory/stack; never passed via argv.
+// Hardened architecture (C1/H4/H5/M3/M4/M6/M8):
+//   - Subscribes to Android IClipboard via libbinder_ndk.so (+ DeathRecipient on system_server).
+//   - Watches /sdcard/DCIM/Screenshots via kernel inotify (zero Java startup for screenshots).
+//   - Tailscale-only TCP (getsockname verified in 100.64.0.0/10), domain-separated mutual
+//     HMAC-SHA256 auth ("c2s"/"s2c"), battery-friendly 5m Fold-only PING + TCP_USER_TIMEOUT.
+//   - Authenticated A/B OTA self-update (watch, bridge, scrcpy) with per-frame HMAC, fsync,
+//     .prev rollback backup, and Mac MSG_OTA_COMMIT cleanup.
+//   - --daemon READY pipe: parent prints STARTED only after binder + inotify + health bind succeed.
+//   - Authenticated loopback health probe on 127.0.0.1:49877 (HMAC(token, "hlth" || nonce)).
+//   - Scale-to-Zero FoldClipBridge Java worker (-Xms2m -Xmx64m, 30s idle auto-exit).
 
 #define _GNU_SOURCE
 #include <android/binder_ibinder.h>
@@ -32,32 +32,38 @@
 #include <sys/inotify.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/system_properties.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
-#define MAX_TEXT_BYTES   (1u * 1024u * 1024u)
-#define MAX_IMAGE_BYTES  (15u * 1024u * 1024u)
-#define MAX_FRAME_BYTES  (MAX_IMAGE_BYTES + 256u)
-#define HEARTBEAT_SEC    30
-#define READ_TIMEOUT_SEC 90
-#define WORKER_IDLE_SEC  30
+#define MAX_TEXT_BYTES      (1u * 1024u * 1024u)
+#define MAX_IMAGE_BYTES     (15u * 1024u * 1024u)
+#define MAX_FRAME_BYTES     (MAX_IMAGE_BYTES + 256u)
+#define MAX_OTA_BYTES       (4u * 1024u * 1024u)
+#define HEARTBEAT_SEC       300
+#define READ_TIMEOUT_SEC    720
+#define TCP_USER_TIMEOUT_MS 15000
+#define WORKER_IDLE_SEC     30
+#define HEALTH_PORT         49877
 
-// Wire frame types (TCP between fold-watch <-> fold-sync-mac, and local pipe <-> FoldClipBridge)
 enum {
     MSG_AUTH_CHALLENGE = 0x01,
     MSG_AUTH_RESPONSE  = 0x02,
     MSG_AUTH_OK        = 0x03,
     MSG_PING           = 0x04,
     MSG_PONG           = 0x05,
-    MSG_OTA_BRIDGE     = 0x07, // Mac -> Fold (authenticated): [hash8:8B][jar bytes]
-    MSG_OTA_WATCH      = 0x08, // Mac -> Fold (authenticated): [hash8:8B][binary bytes]
-    MSG_OTA_ACK        = 0x09, // Fold -> Mac: OTA applied
+    MSG_OTA_BRIDGE     = 0x07, // [hmac:32B][idLen:1B][id][bytes]
+    MSG_OTA_WATCH      = 0x08, // [hmac:32B][idLen:1B][id][bytes]
+    MSG_OTA_ACK        = 0x09,
+    MSG_OTA_COMMIT     = 0x0a, // Mac -> Fold: safe to remove .prev backup
+    MSG_OTA_SCRCPY     = 0x0b, // [hmac:32B][idLen:1B][id][bytes]
     MSG_FOLD_TEXT      = 0x10,
-    MSG_FOLD_IMG       = 0x11, // payload: [src:1B (0=clip,1=shot)][raw image bytes]
+    MSG_FOLD_IMG       = 0x11, // [src:1B (0=clip,1=shot)][raw image bytes]
     MSG_MAC_TEXT       = 0x20,
-    MSG_MAC_IMG        = 0x21, // payload: [mimeLen:1B][mime][raw image bytes]
+    MSG_MAC_IMG        = 0x21, // [mimeLen:1B][mime][raw image bytes]
+    MSG_SET_ACK        = 0x22, // Fold -> Mac: end-to-end clipboard write succeeded
     MSG_ERR            = 0x30,
     // Internal watcher <-> Java worker pipe messages
     WMSG_READ_CLIP     = 0x40,
@@ -66,7 +72,7 @@ enum {
     WMSG_NOOP          = 0x43,
 };
 
-// ---- Minimal self-contained SHA-256 & HMAC-SHA256 (zero external crypto deps) ----
+// ---- Minimal self-contained SHA-256 & HMAC-SHA256 ----
 
 typedef struct {
     uint32_t state[8];
@@ -88,136 +94,160 @@ static const uint32_t K256[64] = {
 
 static inline uint32_t rotr32(uint32_t x, uint32_t n) { return (x >> n) | (x << (32 - n)); }
 
-static void sha256_transform(sha256_ctx *ctx, const uint8_t d[64]) {
+static void sha256_transform(sha256_ctx *c, const uint8_t blk[64]) {
     uint32_t m[64];
     for (int i = 0; i < 16; i++) {
-        m[i] = ((uint32_t)d[i*4] << 24) | ((uint32_t)d[i*4+1] << 16) |
-               ((uint32_t)d[i*4+2] << 8) | (uint32_t)d[i*4+3];
+        m[i] = ((uint32_t)blk[i * 4] << 24) | ((uint32_t)blk[i * 4 + 1] << 16) |
+               ((uint32_t)blk[i * 4 + 2] << 8) | ((uint32_t)blk[i * 4 + 3]);
     }
     for (int i = 16; i < 64; i++) {
-        uint32_t s0 = rotr32(m[i-15], 7) ^ rotr32(m[i-15], 18) ^ (m[i-15] >> 3);
-        uint32_t s1 = rotr32(m[i-2], 17) ^ rotr32(m[i-2], 19) ^ (m[i-2] >> 10);
-        m[i] = m[i-16] + s0 + m[i-7] + s1;
+        uint32_t s0 = rotr32(m[i - 15], 7) ^ rotr32(m[i - 15], 18) ^ (m[i - 15] >> 3);
+        uint32_t s1 = rotr32(m[i - 2], 17) ^ rotr32(m[i - 2], 19) ^ (m[i - 2] >> 10);
+        m[i] = m[i - 16] + s0 + m[i - 7] + s1;
     }
-    uint32_t a=ctx->state[0], b=ctx->state[1], c=ctx->state[2], d0=ctx->state[3];
-    uint32_t e=ctx->state[4], f=ctx->state[5], g=ctx->state[6], h=ctx->state[7];
+    uint32_t a = c->state[0], b = c->state[1], cc = c->state[2], d = c->state[3];
+    uint32_t e = c->state[4], f = c->state[5], g = c->state[6], h = c->state[7];
     for (int i = 0; i < 64; i++) {
-        uint32_t S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-        uint32_t ch = (e & f) ^ ((~e) & g);
-        uint32_t t1 = h + S1 + ch + K256[i] + m[i];
-        uint32_t S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
-        uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
-        uint32_t t2 = S0 + maj;
-        h = g; g = f; f = e; e = d0 + t1;
-        d0 = c; c = b; b = a; a = t1 + t2;
+        uint32_t t1 = h + (rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25)) + ((e & f) ^ ((~e) & g)) + K256[i] + m[i];
+        uint32_t t2 = (rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22)) + ((a & b) ^ (a & cc) ^ (b & cc));
+        h = g; g = f; f = e; e = d + t1;
+        d = cc; cc = b; b = a; a = t1 + t2;
     }
-    ctx->state[0]+=a; ctx->state[1]+=b; ctx->state[2]+=c; ctx->state[3]+=d0;
-    ctx->state[4]+=e; ctx->state[5]+=f; ctx->state[6]+=g; ctx->state[7]+=h;
+    c->state[0] += a; c->state[1] += b; c->state[2] += cc; c->state[3] += d;
+    c->state[4] += e; c->state[5] += f; c->state[6] += g; c->state[7] += h;
 }
 
-static void sha256_init(sha256_ctx *ctx) {
-    ctx->datalen = 0;
-    ctx->bitlen = 0;
-    ctx->state[0]=0x6a09e667; ctx->state[1]=0xbb67ae85; ctx->state[2]=0x3c6ef372; ctx->state[3]=0xa54ff53a;
-    ctx->state[4]=0x510e527f; ctx->state[5]=0x9b05688c; ctx->state[6]=0x1f83d9ab; ctx->state[7]=0x5be0cd19;
+static void sha256_init(sha256_ctx *c) {
+    c->datalen = 0; c->bitlen = 0;
+    c->state[0] = 0x6a09e667; c->state[1] = 0xbb67ae85; c->state[2] = 0x3c6ef372; c->state[3] = 0xa54ff53a;
+    c->state[4] = 0x510e527f; c->state[5] = 0x9b05688c; c->state[6] = 0x1f83d9ab; c->state[7] = 0x5be0cd19;
 }
 
-static void sha256_update(sha256_ctx *ctx, const uint8_t *data, size_t len) {
+static void sha256_update(sha256_ctx *c, const uint8_t *data, size_t len) {
     for (size_t i = 0; i < len; i++) {
-        ctx->data[ctx->datalen++] = data[i];
-        if (ctx->datalen == 64) {
-            sha256_transform(ctx, ctx->data);
-            ctx->bitlen += 512;
-            ctx->datalen = 0;
+        c->data[c->datalen++] = data[i];
+        if (c->datalen == 64) {
+            sha256_transform(c, c->data);
+            c->bitlen += 512;
+            c->datalen = 0;
         }
     }
 }
 
-static void sha256_final(sha256_ctx *ctx, uint8_t hash[32]) {
-    size_t i = ctx->datalen;
-    ctx->data[i++] = 0x80;
+static void sha256_final(sha256_ctx *c, uint8_t hash[32]) {
+    size_t i = c->datalen;
+    c->data[i++] = 0x80;
     if (i > 56) {
-        while (i < 64) ctx->data[i++] = 0;
-        sha256_transform(ctx, ctx->data);
+        while (i < 64) c->data[i++] = 0;
+        sha256_transform(c, c->data);
         i = 0;
     }
-    while (i < 56) ctx->data[i++] = 0;
-    ctx->bitlen += (uint64_t)ctx->datalen * 8;
-    for (int j = 0; j < 8; j++) ctx->data[63 - j] = (uint8_t)(ctx->bitlen >> (j * 8));
-    sha256_transform(ctx, ctx->data);
+    while (i < 56) c->data[i++] = 0;
+    c->bitlen += c->datalen * 8;
+    for (int j = 7; j >= 0; j--) c->data[56 + (7 - j)] = (uint8_t)(c->bitlen >> (j * 8));
+    sha256_transform(c, c->data);
     for (int j = 0; j < 8; j++) {
-        hash[j*4]   = (uint8_t)(ctx->state[j] >> 24);
-        hash[j*4+1] = (uint8_t)(ctx->state[j] >> 16);
-        hash[j*4+2] = (uint8_t)(ctx->state[j] >> 8);
-        hash[j*4+3] = (uint8_t)(ctx->state[j]);
+        hash[j * 4]     = (uint8_t)(c->state[j] >> 24);
+        hash[j * 4 + 1] = (uint8_t)(c->state[j] >> 16);
+        hash[j * 4 + 2] = (uint8_t)(c->state[j] >> 8);
+        hash[j * 4 + 3] = (uint8_t)(c->state[j]);
     }
 }
 
-static void hmac_sha256(const uint8_t *key, size_t keylen,
-                        const uint8_t *msg, size_t msglen, uint8_t out[32]) {
-    uint8_t kpad[64];
-    memset(kpad, 0, sizeof(kpad));
-    if (keylen > 64) {
-        sha256_ctx c; sha256_init(&c); sha256_update(&c, key, keylen); sha256_final(&c, kpad);
+static void hmac_sha256_parts(const uint8_t *key, size_t klen,
+                              const uint8_t *p1, size_t l1,
+                              const uint8_t *p2, size_t l2,
+                              uint8_t out[32]) {
+    uint8_t kblk[64], ipad[64], opad[64], inner[32];
+    memset(kblk, 0, sizeof(kblk));
+    if (klen > 64) {
+        sha256_ctx kc; sha256_init(&kc); sha256_update(&kc, key, klen); sha256_final(&kc, kblk);
     } else {
-        memcpy(kpad, key, keylen);
+        memcpy(kblk, key, klen);
     }
-    uint8_t ipad[64], opad[64];
-    for (int i = 0; i < 64; i++) { ipad[i] = kpad[i] ^ 0x36; opad[i] = kpad[i] ^ 0x5c; }
-    uint8_t inner[32];
-    sha256_ctx c;
-    sha256_init(&c); sha256_update(&c, ipad, 64); sha256_update(&c, msg, msglen); sha256_final(&c, inner);
-    sha256_init(&c); sha256_update(&c, opad, 64); sha256_update(&c, inner, 32); sha256_final(&c, out);
-    memset(kpad, 0, sizeof(kpad)); memset(ipad, 0, sizeof(ipad)); memset(opad, 0, sizeof(opad));
+    for (int i = 0; i < 64; i++) { ipad[i] = kblk[i] ^ 0x36; opad[i] = kblk[i] ^ 0x5c; }
+    sha256_ctx ic; sha256_init(&ic); sha256_update(&ic, ipad, 64);
+    if (p1 && l1 > 0) sha256_update(&ic, p1, l1);
+    if (p2 && l2 > 0) sha256_update(&ic, p2, l2);
+    sha256_final(&ic, inner);
+    sha256_ctx oc; sha256_init(&oc); sha256_update(&oc, opad, 64); sha256_update(&oc, inner, 32);
+    sha256_final(&oc, out);
+    memset(kblk, 0, sizeof(kblk)); memset(ipad, 0, sizeof(ipad));
+    memset(opad, 0, sizeof(opad)); memset(inner, 0, sizeof(inner));
 }
 
 static bool ct_equal32(const uint8_t a[32], const uint8_t b[32]) {
-    uint8_t diff = 0;
-    for (int i = 0; i < 32; i++) diff |= (uint8_t)(a[i] ^ b[i]);
-    return diff == 0;
+    uint8_t d = 0;
+    for (int i = 0; i < 32; i++) d |= (uint8_t)(a[i] ^ b[i]);
+    return d == 0;
 }
 
 static int hex_decode(const char *hex, uint8_t *out, size_t max_out) {
-    size_t len = strlen(hex);
-    while (len > 0 && (hex[len-1] == '\n' || hex[len-1] == '\r' || hex[len-1] == ' ')) len--;
-    if (len == 0 || (len % 2) != 0 || (len / 2) > max_out) return -1;
-    for (size_t i = 0; i < len / 2; i++) {
+    size_t n = 0;
+    while (*hex && n < max_out) {
+        while (*hex == ' ' || *hex == '\n' || *hex == '\r' || *hex == '\t') hex++;
+        if (!hex[0] || !hex[1]) break;
         unsigned int v = 0;
-        if (sscanf(hex + i * 2, "%2x", &v) != 1) return -1;
-        out[i] = (uint8_t)v;
+        if (sscanf(hex, "%2x", &v) != 1) return -1;
+        out[n++] = (uint8_t)v;
+        hex += 2;
     }
-    return (int)(len / 2);
+    return (int)n;
 }
 
-// ---- Global runtime state ----
+static void hex_encode32(const uint8_t in[32], char out[65]) {
+    static const char kHex[] = "0123456789abcdef";
+    for (int i = 0; i < 32; i++) {
+        out[i * 2]     = kHex[(in[i] >> 4) & 0xf];
+        out[i * 2 + 1] = kHex[in[i] & 0xf];
+    }
+    out[64] = '\0';
+}
 
-typedef AIBinder* (*fn_checkService)(const char* instance);
+// ---- Native Binder NDK listener + DeathRecipient ----
+
+typedef AIBinder *(*fn_checkService)(const char *);
 typedef void (*fn_startThreadPool)(void);
+typedef AIBinder_DeathRecipient *(*fn_DeathRecipient_new)(AIBinder_DeathRecipient_onBinderDied);
+typedef binder_status_t (*fn_linkToDeath)(AIBinder *, AIBinder_DeathRecipient *, void *);
 
+static int g_clip_pipe[2] = { -1, -1 };
 static volatile sig_atomic_t g_stop = 0;
-static int g_clip_pipe[2] = {-1, -1};
 
-static void on_signal(int sig) { (void)sig; g_stop = 1; }
-
-static void* binder_onCreate(void* args) { return args; }
-static void binder_onDestroy(void* ud) { (void)ud; }
-
-static binder_status_t binder_dummy(AIBinder* b, transaction_code_t c,
-                                    const AParcel* in, AParcel* out) {
-    (void)b; (void)c; (void)in; (void)out;
-    return STATUS_UNKNOWN_TRANSACTION;
+static void on_signal(int sig) {
+    (void)sig;
+    g_stop = 1;
 }
 
-static binder_status_t binder_onClipChanged(AIBinder* b, transaction_code_t code,
-                                            const AParcel* in, AParcel* out) {
+static void on_clipboard_service_died(void *cookie) {
+    (void)cookie;
+    g_stop = 1;
+    uint8_t b = 1;
+    if (g_clip_pipe[1] >= 0) {
+        ssize_t r = write(g_clip_pipe[1], &b, 1);
+        (void)r;
+    }
+}
+
+static void *binder_onCreate(void *args) { return args; }
+static void binder_onDestroy(void *userData) { (void)userData; }
+static binder_status_t binder_dummy(AIBinder *b, transaction_code_t c, const AParcel *i, AParcel *o) {
+    (void)b; (void)c; (void)i; (void)o;
+    return STATUS_OK;
+}
+
+static binder_status_t binder_onClipChanged(AIBinder *b, transaction_code_t code,
+                                            const AParcel *in, AParcel *out) {
     (void)b; (void)in; (void)out;
     if (code == 1 && g_clip_pipe[1] >= 0) {
-        uint8_t sig = 1;
-        ssize_t ignored = write(g_clip_pipe[1], &sig, 1);
-        (void)ignored;
+        uint8_t byte = 1;
+        ssize_t r = write(g_clip_pipe[1], &byte, 1);
+        (void)r;
     }
     return STATUS_OK;
 }
+
+// ---- Framed I/O helpers ----
 
 static int64_t mono_ms(void) {
     struct timespec ts;
@@ -322,8 +352,8 @@ static bool ends_with_ci(const char *s, const char *suf) {
 
 typedef struct {
     pid_t pid;
-    int to_worker;   // parent writes commands to worker stdin
-    int from_worker; // parent reads responses from worker stdout
+    int to_worker;
+    int from_worker;
     const char *classpath;
     const char *last_uri_file;
 } JavaWorker;
@@ -395,7 +425,6 @@ static bool worker_ensure(JavaWorker *w) {
     w->to_worker = p_in[1];
     w->from_worker = p_out[0];
 
-    // Wait up to 8s for worker READY (WMSG_NOOP).
     uint8_t t = 0; uint8_t *b = NULL; uint32_t l = 0;
     if (!recv_frame(w->from_worker, &t, &b, &l, 8000)) {
         free(b);
@@ -406,7 +435,6 @@ static bool worker_ensure(JavaWorker *w) {
     return t == WMSG_NOOP;
 }
 
-// Forward a request to Java worker and read 1 reply frame; retries once if worker just scaled down.
 static bool worker_call(JavaWorker *w, uint8_t req_type, const void *req_data, uint32_t req_len,
                         uint8_t *rep_type, uint8_t **rep_data, uint32_t *rep_len) {
     for (int attempt = 0; attempt < 2; attempt++) {
@@ -420,7 +448,11 @@ static bool worker_call(JavaWorker *w, uint8_t req_type, const void *req_data, u
     return false;
 }
 
-// ---- TCP connection + mutual HMAC-SHA256 authentication ----
+// ---- TCP connection + Tailscale source verification + domain-separated mutual HMAC ----
+
+static bool is_tailscale_ipv4(uint32_t host_order) {
+    return (host_order & 0xFFC00000u) == 0x64400000u; // 100.64.0.0/10
+}
 
 static int connect_and_auth(const char *ip, int port, const uint8_t token[32], const char *version_tag) {
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
@@ -429,6 +461,10 @@ static int connect_and_auth(const char *ip, int port, const uint8_t token[32], c
     int one = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
     setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
+    unsigned int user_to = TCP_USER_TIMEOUT_MS;
+    setsockopt(fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &user_to, sizeof(user_to));
+    struct timeval snd_tv = { .tv_sec = 15, .tv_usec = 0 };
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &snd_tv, sizeof(snd_tv));
 
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
@@ -436,7 +472,6 @@ static int connect_and_auth(const char *ip, int port, const uint8_t token[32], c
     addr.sin_port = htons((uint16_t)port);
     if (inet_pton(AF_INET, ip, &addr.sin_addr) != 1) { close(fd); return -1; }
 
-    // Non-blocking connect with 5s timeout
     int flags = fcntl(fd, F_GETFL, 0);
     fcntl(fd, F_SETFL, flags | O_NONBLOCK);
     int r = connect(fd, (struct sockaddr *)&addr, sizeof(addr));
@@ -452,17 +487,26 @@ static int connect_and_auth(const char *ip, int port, const uint8_t token[32], c
     }
     fcntl(fd, F_SETFL, flags);
 
+    // M3: Refuse to transmit anything if socket is not routed over Tailscale (100.64.0.0/10).
+    struct sockaddr_in local_addr;
+    socklen_t llen = sizeof(local_addr);
+    if (getsockname(fd, (struct sockaddr *)&local_addr, &llen) != 0 ||
+        !is_tailscale_ipv4(ntohl(local_addr.sin_addr.s_addr))) {
+        close(fd);
+        return -1;
+    }
+
     // 1. Receive 32B server challenge
     uint8_t t = 0; uint8_t *chal = NULL; uint32_t clen = 0;
     if (!recv_frame(fd, &t, &chal, &clen, 5000) || t != MSG_AUTH_CHALLENGE || clen != 32) {
         free(chal); close(fd); return -1;
     }
 
-    // 2. Send 32B HMAC(token, server_nonce) || 32B client_nonce || version_tag
+    // 2. Send 32B HMAC(token, "c2s" || srv_nonce) || 32B cli_nonce || version_tag
     size_t vlen = version_tag ? strlen(version_tag) : 0;
     if (vlen > 64) vlen = 64;
     uint8_t resp[128];
-    hmac_sha256(token, 32, chal, 32, resp);
+    hmac_sha256_parts(token, 32, (const uint8_t *)"c2s", 3, chal, 32, resp);
     free(chal);
     int urand = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
     if (urand < 0 || read(urand, resp + 32, 32) != 32) {
@@ -474,13 +518,13 @@ static int connect_and_auth(const char *ip, int port, const uint8_t token[32], c
     if (vlen > 0) memcpy(resp + 64, version_tag, vlen);
     if (!send_frame(fd, MSG_AUTH_RESPONSE, resp, (uint32_t)(64 + vlen))) { close(fd); return -1; }
 
-    // 3. Verify server mutual auth HMAC(token, client_nonce)
+    // 3. Verify server mutual auth HMAC(token, "s2c" || cli_nonce)
     uint8_t *srv_mac = NULL; uint32_t mlen = 0;
     if (!recv_frame(fd, &t, &srv_mac, &mlen, 5000) || t != MSG_AUTH_OK || mlen != 32) {
         free(srv_mac); close(fd); return -1;
     }
     uint8_t expected[32];
-    hmac_sha256(token, 32, resp + 32, 32, expected);
+    hmac_sha256_parts(token, 32, (const uint8_t *)"s2c", 3, resp + 32, 32, expected);
     bool ok = ct_equal32(srv_mac, expected);
     free(srv_mac);
     if (!ok) { close(fd); return -1; }
@@ -498,7 +542,7 @@ static bool dedupe_image_bytes(const uint8_t *data, size_t len) {
     sha256_ctx c; sha256_init(&c); sha256_update(&c, data, len); sha256_final(&c, h);
     int64_t now = mono_ms();
     if (ct_equal32(h, g_last_img_hash) && (now - g_last_img_at) < 5000) {
-        return true; // duplicate
+        return true;
     }
     memcpy(g_last_img_hash, h, 32);
     g_last_img_at = now;
@@ -517,7 +561,6 @@ static bool handle_screenshot_file(int sock, const char *dir, const char *name) 
     int pn = snprintf(path, sizeof(path), "%s/%s", dir, name);
     if (pn <= 0 || (size_t)pn >= sizeof(path)) return true;
 
-    // Brief settle for Samsung SmartCapture rename/write completion.
     usleep(250000);
 
     int f = open(path, O_RDONLY | O_CLOEXEC);
@@ -549,6 +592,8 @@ static bool handle_screenshot_file(int sock, const char *dir, const char *name) 
     return ok;
 }
 
+// ---- OTA validation, atomic fsync writes, metadata, and authenticated loopback health ----
+
 static bool is_hex8(const char *s) {
     if (!s) return false;
     for (int i = 0; i < 8; i++) {
@@ -558,13 +603,43 @@ static bool is_hex8(const char *s) {
     return true;
 }
 
-static void hex_encode32(const uint8_t in[32], char out[65]) {
-    static const char kHex[] = "0123456789abcdef";
-    for (int i = 0; i < 32; i++) {
-        out[i * 2]     = kHex[(in[i] >> 4) & 0xf];
-        out[i * 2 + 1] = kHex[in[i] & 0xf];
+static bool is_safe_ver(const char *s, size_t len) {
+    if (!s || len == 0 || len > 24) return false;
+    for (size_t i = 0; i < len; i++) {
+        char c = s[i];
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+        if (!ok) return false;
     }
-    out[64] = '\0';
+    return s[0] != '.';
+}
+
+static bool verify_ota_hmac(const uint8_t token[32], uint8_t msg_type,
+                            const uint8_t *frame, uint32_t frame_len,
+                            char out_id[32], const uint8_t **out_data, size_t *out_len) {
+    // Frame format: [tag:32B][idLen:1B][id:idLen][payload...]
+    if (!frame || frame_len < 34 || frame_len > MAX_OTA_BYTES + 64u) return false;
+    uint8_t id_len = frame[32];
+    if (id_len == 0 || id_len >= 32 || (uint32_t)(33 + id_len) >= frame_len) return false;
+    memcpy(out_id, frame + 33, id_len);
+    out_id[id_len] = '\0';
+    const uint8_t *payload = frame + 33 + id_len;
+    size_t plen = (size_t)(frame_len - 33 - id_len);
+
+    uint8_t digest[32];
+    sha256_ctx sc; sha256_init(&sc); sha256_update(&sc, payload, plen); sha256_final(&sc, digest);
+
+    uint8_t hdr[4 + 32];
+    hdr[0] = 'o'; hdr[1] = 't'; hdr[2] = 'a'; hdr[3] = msg_type;
+    memcpy(hdr + 4, out_id, id_len);
+
+    uint8_t expected[32];
+    hmac_sha256_parts(token, 32, hdr, 4 + id_len, digest, 32, expected);
+    if (!ct_equal32(frame, expected)) return false;
+
+    *out_data = payload;
+    *out_len = plen;
+    return true;
 }
 
 static bool atomic_write_file(const char *final_path, const uint8_t *data, size_t len, mode_t mode) {
@@ -584,7 +659,7 @@ static bool atomic_write_file(const char *final_path, const uint8_t *data, size_
         }
         off += (size_t)w;
     }
-    if (fchmod(fd, mode) != 0) {
+    if (fchmod(fd, mode) != 0 || fsync(fd) != 0) {
         close(fd);
         unlink(tmp);
         return false;
@@ -597,7 +672,18 @@ static bool atomic_write_file(const char *final_path, const uint8_t *data, size_
     return true;
 }
 
-static void cleanup_old_hashed_files(const char *prefix, const char *suffix, const char *keep_base) {
+static void copy_file_atomic(const char *src, const char *dst, mode_t mode) {
+    int fd = open(src, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return;
+    uint8_t buf[4096];
+    ssize_t n = read(fd, buf, sizeof(buf));
+    close(fd);
+    if (n > 0) {
+        atomic_write_file(dst, buf, (size_t)n, mode);
+    }
+}
+
+static void cleanup_old_hashed_files(const char *prefix, const char *suffix, const char *keep_a, const char *keep_b) {
     DIR *d = opendir("/data/local/tmp");
     if (!d) return;
     size_t plen = strlen(prefix);
@@ -610,6 +696,29 @@ static void cleanup_old_hashed_files(const char *prefix, const char *suffix, con
         if (strncmp(name, prefix, plen) != 0) continue;
         if (slen > 0 && strcmp(name + plen + 8, suffix) != 0) continue;
         if (!is_hex8(name + plen)) continue;
+        if (keep_a && strcmp(name, keep_a) == 0) continue;
+        if (keep_b && strcmp(name, keep_b) == 0) continue;
+        char full[512];
+        if (snprintf(full, sizeof(full), "/data/local/tmp/%s", name) < (int)sizeof(full)) {
+            unlink(full);
+        }
+    }
+    closedir(d);
+}
+
+static void cleanup_old_scrcpy_files(const char *keep_base) {
+    DIR *d = opendir("/data/local/tmp");
+    if (!d) return;
+    const char *prefix = "fold-sync-scrcpy-";
+    const char *suffix = ".jar";
+    size_t plen = strlen(prefix), slen = strlen(suffix);
+    struct dirent *de;
+    while ((de = readdir(d)) != NULL) {
+        const char *name = de->d_name;
+        size_t nlen = strlen(name);
+        if (nlen <= plen + slen) continue;
+        if (strncmp(name, prefix, plen) != 0) continue;
+        if (strcmp(name + nlen - slen, suffix) != 0) continue;
         if (keep_base && strcmp(name, keep_base) == 0) continue;
         char full[512];
         if (snprintf(full, sizeof(full), "/data/local/tmp/%s", name) < (int)sizeof(full)) {
@@ -620,31 +729,128 @@ static void cleanup_old_hashed_files(const char *prefix, const char *suffix, con
 }
 
 static void write_meta_file(const char *watch_bin, const char *bridge_jar, const char *scrcpy_jar,
-                            uint32_t tx_add, int tx_args, const char *ver_tag) {
-    char content[2048];
+                            uint32_t tx_add, int tx_args, const char *ver_tag, const char *build_fp) {
+    char content[2560];
     int n = snprintf(content, sizeof(content),
                      "WATCH_BIN='%s'\nBRIDGE_JAR='%s'\nSCRCPY_JAR='%s'\n"
-                     "TX_ADD='%u'\nTX_ARGS='%d'\nVER_TAG='%s'\n",
-                     watch_bin, bridge_jar, scrcpy_jar, tx_add, tx_args, ver_tag);
+                     "TX_ADD='%u'\nTX_ARGS='%d'\nVER_TAG='%s'\nBUILD_FP='%s'\n",
+                     watch_bin, bridge_jar, scrcpy_jar, tx_add, tx_args, ver_tag, build_fp);
     if (n > 0 && (size_t)n < sizeof(content)) {
         atomic_write_file("/data/local/tmp/fold-watch.meta",
                           (const uint8_t *)content, (size_t)n, 0644);
     }
 }
 
+static void parse_ver_tag(const char *ver_tag, char wh[9], char bh[9], char sv[32]) {
+    snprintf(wh, 9, "00000000");
+    snprintf(bh, 9, "00000000");
+    snprintf(sv, 32, "v5.1");
+    if (!ver_tag || !ver_tag[0]) return;
+    const char *c1 = strchr(ver_tag, ':');
+    if (!c1) return;
+    if ((c1 - ver_tag) == 8 && is_hex8(ver_tag)) {
+        memcpy(wh, ver_tag, 8);
+        wh[8] = '\0';
+    }
+    const char *c2 = strchr(c1 + 1, ':');
+    if (!c2) {
+        if (strlen(c1 + 1) == 8 && is_hex8(c1 + 1)) {
+            memcpy(bh, c1 + 1, 8);
+            bh[8] = '\0';
+        }
+    } else {
+        if ((c2 - (c1 + 1)) == 8 && is_hex8(c1 + 1)) {
+            memcpy(bh, c1 + 1, 8);
+            bh[8] = '\0';
+        }
+        size_t slen = strlen(c2 + 1);
+        if (is_safe_ver(c2 + 1, slen)) {
+            snprintf(sv, 32, "%s", c2 + 1);
+        }
+    }
+}
+
+static void stop_previous_instance(void) {
+    FILE *pf = fopen("/data/local/tmp/fold-watch.pid", "r");
+    if (!pf) return;
+    int old_pid = 0;
+    if (fscanf(pf, "%d", &old_pid) == 1 && old_pid > 1 && old_pid != (int)getpid()) {
+        // M8: Verify /proc/<pid>/cmdline belongs to fold-watch before signaling.
+        char cmd_path[64];
+        snprintf(cmd_path, sizeof(cmd_path), "/proc/%d/cmdline", old_pid);
+        int fd = open(cmd_path, O_RDONLY | O_CLOEXEC);
+        if (fd >= 0) {
+            char cmdline[256];
+            ssize_t n = read(fd, cmdline, sizeof(cmdline) - 1);
+            close(fd);
+            if (n > 0) {
+                cmdline[n] = '\0';
+                for (ssize_t i = 0; i < n; i++) {
+                    if (cmdline[i] == '\0') cmdline[i] = ' ';
+                }
+                if (strstr(cmdline, "fold-watch") != NULL) {
+                    kill((pid_t)old_pid, SIGTERM);
+                    for (int i = 0; i < 20; i++) {
+                        if (kill((pid_t)old_pid, 0) != 0 && errno == ESRCH) break;
+                        usleep(50000);
+                    }
+                }
+            }
+        }
+    }
+    fclose(pf);
+}
+
+static int open_health_socket(void) {
+    int fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    int one = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(HEALTH_PORT);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0 || listen(fd, 4) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static void serve_health_socket(int health_fd, const uint8_t token[32]) {
+    if (health_fd < 0) return;
+    for (;;) {
+        int cfd = accept4(health_fd, NULL, NULL, SOCK_CLOEXEC);
+        if (cfd < 0) break;
+        uint8_t nonce[16];
+        if (read_all_timeout(cfd, nonce, sizeof(nonce), 300)) {
+            uint8_t mac[32];
+            hmac_sha256_parts(token, 32, (const uint8_t *)"hlth", 4, nonce, sizeof(nonce), mac);
+            (void)write_all(cfd, mac, sizeof(mac));
+        }
+        close(cfd);
+    }
+}
+
+static const char *path_basename(const char *p) {
+    const char *s = strrchr(p, '/');
+    return s ? s + 1 : p;
+}
+
 // ---- Main ----
 
 int main(int argc, char **argv) {
     if (argc < 9) {
-        fprintf(stderr, "Usage: fold-watch <mac_ip> <port> <shot_dir> <scrcpy_jar> <bridge_jar> <last_uri_file> <tx_add_listener> <tx_arg_count>\n");
+        fprintf(stderr, "Usage: fold-watch <mac_ip> <port> <shot_dir> <scrcpy_jar> <bridge_jar> <last_uri_file> <tx_add> <tx_args> [ver_tag] [--daemon]\n");
         return 2;
     }
 
     const char *mac_ip = argv[1];
     int port = atoi(argv[2]);
     const char *shot_dir = argv[3];
-    const char *scrcpy_jar = argv[4];
-    const char *bridge_jar = argv[5];
+    const char *scrcpy_jar_arg = argv[4];
+    const char *bridge_jar_arg = argv[5];
     const char *last_uri_file = argv[6];
     uint32_t tx_add_listener = (uint32_t)atoi(argv[7]);
     int tx_arg_count = atoi(argv[8]);
@@ -668,15 +874,31 @@ int main(int argc, char **argv) {
     }
     memset(token_hex, 0, sizeof(token_hex));
 
-    // Detach cleanly into background daemon if --daemon is passed
+    // C1: --daemon READY pipe so parent prints STARTED only after child initialization succeeds.
+    int ready_pipe[2] = { -1, -1 };
     if (daemon_mode) {
+        if (pipe2(ready_pipe, O_CLOEXEC) != 0) return 7;
         pid_t dpid = fork();
         if (dpid < 0) return 7;
         if (dpid > 0) {
-            printf("STARTED %d\n", (int)dpid);
-            fflush(stdout);
-            return 0;
+            close(ready_pipe[1]);
+            char rbuf[16];
+            struct pollfd rpfd = { .fd = ready_pipe[0], .events = POLLIN, .revents = 0 };
+            int pr = poll(&rpfd, 1, 5000);
+            ssize_t rn = (pr > 0) ? read(ready_pipe[0], rbuf, sizeof(rbuf) - 1) : 0;
+            close(ready_pipe[0]);
+            if (rn > 0) {
+                rbuf[rn] = '\0';
+                if (strncmp(rbuf, "OK", 2) == 0) {
+                    printf("STARTED %d\n", (int)dpid);
+                    fflush(stdout);
+                    return 0;
+                }
+            }
+            fprintf(stderr, "fold-watch daemon failed initialization\n");
+            return 8;
         }
+        close(ready_pipe[0]);
         setsid();
         int dn = open("/dev/null", O_RDWR);
         if (dn >= 0) {
@@ -692,37 +914,36 @@ int main(int argc, char **argv) {
     signal(SIGTERM, on_signal);
     signal(SIGINT, on_signal);
 
-    // Ensure single instance via PID file
-    FILE *pf = fopen("/data/local/tmp/fold-watch.pid", "r");
-    if (pf) {
-        int old_pid = 0;
-        if (fscanf(pf, "%d", &old_pid) == 1 && old_pid > 1 && old_pid != (int)getpid()) {
-            kill((pid_t)old_pid, SIGTERM);
-            usleep(100000);
-        }
-        fclose(pf);
-    }
-    pf = fopen("/data/local/tmp/fold-watch.pid", "w");
-    if (pf) {
-        fprintf(pf, "%d\n", (int)getpid());
-        fclose(pf);
+    stop_previous_instance();
+
+    char pid_str[32];
+    int pid_n = snprintf(pid_str, sizeof(pid_str), "%d\n", (int)getpid());
+    if (pid_n > 0) {
+        atomic_write_file("/data/local/tmp/fold-watch.pid", (const uint8_t *)pid_str, (size_t)pid_n, 0644);
     }
 
-    // Self-pipe for binder callback -> main poll loop
     if (pipe2(g_clip_pipe, O_NONBLOCK | O_CLOEXEC) != 0) return 3;
 
-    // Register native IClipboard listener via libbinder_ndk.so
+    // Register native IClipboard listener via libbinder_ndk.so + DeathRecipient
     void *h = dlopen("libbinder_ndk.so", RTLD_NOW);
-    if (!h) { fprintf(stderr, "dlopen libbinder_ndk.so failed\n"); return 4; }
+    if (!h) return 4;
     fn_checkService checkService = (fn_checkService)dlsym(h, "AServiceManager_checkService");
     fn_startThreadPool startPool = (fn_startThreadPool)dlsym(h, "ABinderProcess_startThreadPool");
     if (!checkService || !startPool) return 4;
     startPool();
 
     AIBinder *clipBinder = checkService("clipboard");
-    if (!clipBinder) { fprintf(stderr, "clipboard service unavailable\n"); return 5; }
+    if (!clipBinder) return 5;
     AIBinder_Class *clipCls = AIBinder_Class_define("android.content.IClipboard", binder_onCreate, binder_onDestroy, binder_dummy);
     if (!AIBinder_associateClass(clipBinder, clipCls)) return 5;
+
+    // Exit cleanly if system_server restarts so FoldSyncBoot revives with fresh binder.
+    fn_DeathRecipient_new drNew = (fn_DeathRecipient_new)dlsym(h, "AIBinder_DeathRecipient_new");
+    fn_linkToDeath linkDeath = (fn_linkToDeath)dlsym(h, "AIBinder_linkToDeath");
+    if (drNew && linkDeath) {
+        AIBinder_DeathRecipient *dr = drNew(on_clipboard_service_died);
+        if (dr) (void)linkDeath(clipBinder, dr, NULL);
+    }
 
     AIBinder_Class *listenerCls = AIBinder_Class_define(
         "android.content.IOnPrimaryClipChangedListener", binder_onCreate, binder_onDestroy, binder_onClipChanged);
@@ -734,9 +955,9 @@ int main(int argc, char **argv) {
     AParcel_writeStrongBinder(in, listener);
     AParcel_writeString(in, "com.android.shell", strlen("com.android.shell"));
     AParcel_writeString(in, NULL, -1);
-    AParcel_writeInt32(in, 0); // userId
+    AParcel_writeInt32(in, 0);
     if (tx_arg_count >= 5) {
-        AParcel_writeInt32(in, 0); // deviceId (Android 14+)
+        AParcel_writeInt32(in, 0);
     }
     if (AIBinder_transact(clipBinder, tx_add_listener, &in, &out, 0) != STATUS_OK) return 6;
     AStatus *astatus = NULL;
@@ -748,7 +969,6 @@ int main(int argc, char **argv) {
     AStatus_delete(astatus);
     AParcel_delete(out);
 
-    // Watch /sdcard/DCIM/Screenshots with kernel inotify
     int ino_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
     int ino_wd = -1;
     if (ino_fd >= 0) {
@@ -756,17 +976,36 @@ int main(int argc, char **argv) {
         (void)ino_wd;
     }
 
+    // Authenticated loopback health listener (127.0.0.1:49877)
+    int health_fd = open_health_socket();
+
+    // H4: Capture Android ro.build.fingerprint so OS updates automatically trigger re-probe.
+    char build_fp[PROP_VALUE_MAX + 1];
+    memset(build_fp, 0, sizeof(build_fp));
+    __system_property_get("ro.build.fingerprint", build_fp);
+
     char cur_watch_bin[512];
     char cur_bridge_jar[512];
+    char cur_scrcpy_jar[512];
     char cur_ver_tag[64];
     snprintf(cur_watch_bin, sizeof(cur_watch_bin), "%s", argv[0]);
-    snprintf(cur_bridge_jar, sizeof(cur_bridge_jar), "%s", bridge_jar);
+    snprintf(cur_bridge_jar, sizeof(cur_bridge_jar), "%s", bridge_jar_arg);
+    snprintf(cur_scrcpy_jar, sizeof(cur_scrcpy_jar), "%s", scrcpy_jar_arg);
     snprintf(cur_ver_tag, sizeof(cur_ver_tag), "%s", version_tag);
 
-    write_meta_file(cur_watch_bin, cur_bridge_jar, scrcpy_jar, tx_add_listener, tx_arg_count, cur_ver_tag);
+    write_meta_file(cur_watch_bin, cur_bridge_jar, cur_scrcpy_jar,
+                    tx_add_listener, tx_arg_count, cur_ver_tag, build_fp);
+
+    // Signal --daemon parent that binder + inotify + health are initialized.
+    if (ready_pipe[1] >= 0) {
+        ssize_t wr = write(ready_pipe[1], "OK\n", 3);
+        (void)wr;
+        close(ready_pipe[1]);
+        ready_pipe[1] = -1;
+    }
 
     char classpath[1024];
-    snprintf(classpath, sizeof(classpath), "%s:%s", scrcpy_jar, cur_bridge_jar);
+    snprintf(classpath, sizeof(classpath), "%s:%s", cur_scrcpy_jar, cur_bridge_jar);
     JavaWorker worker = {
         .pid = -1, .to_worker = -1, .from_worker = -1,
         .classpath = classpath, .last_uri_file = last_uri_file
@@ -777,18 +1016,26 @@ int main(int argc, char **argv) {
 
     while (!g_stop) {
         worker_reap_if_exited(&worker);
+        if (health_fd < 0) health_fd = open_health_socket();
+        serve_health_socket(health_fd, token);
 
         int sock = connect_and_auth(mac_ip, port, token, cur_ver_tag);
         if (sock < 0) {
             for (int s = 0; s < backoff_sec && !g_stop; s++) {
-                sleep(1);
+                if (health_fd >= 0) {
+                    struct pollfd hpfd = { .fd = health_fd, .events = POLLIN, .revents = 0 };
+                    if (poll(&hpfd, 1, 1000) > 0) serve_health_socket(health_fd, token);
+                } else {
+                    sleep(1);
+                    health_fd = open_health_socket();
+                }
                 worker_reap_if_exited(&worker);
             }
             if (backoff_sec < 15) backoff_sec *= 2;
             continue;
         }
 
-        // Drain any stale clip/inotify events from offline period
+        // Drain stale events from offline period
         uint8_t drain[256];
         while (read(g_clip_pipe[0], drain, sizeof(drain)) > 0) {}
         if (ino_fd >= 0) { while (read(ino_fd, drain, sizeof(drain)) > 0) {} }
@@ -800,29 +1047,45 @@ int main(int argc, char **argv) {
 
         while (alive && !g_stop) {
             worker_reap_if_exited(&worker);
+            if (health_fd < 0) health_fd = open_health_socket();
 
-            struct pollfd pfds[3];
+            int64_t now = mono_ms();
+            if (now - last_rx > READ_TIMEOUT_SEC * 1000LL) {
+                break;
+            }
+            int64_t next_ping_in = (last_ping + HEARTBEAT_SEC * 1000LL) - now;
+            if (next_ping_in <= 0) {
+                if (!send_frame(sock, MSG_PING, NULL, 0)) break;
+                last_ping = now;
+                next_ping_in = HEARTBEAT_SEC * 1000LL;
+            }
+
+            // H5: Sleep until next PING (or 30s if a warm Java worker needs reaping); zero 2s wakeups!
+            int poll_ms = (int)(next_ping_in > 300000LL ? 300000LL : next_ping_in);
+            if (worker.pid > 0 && poll_ms > 5000) poll_ms = 5000;
+            if (health_fd < 0 && poll_ms > 15000) poll_ms = 15000;
+
+            struct pollfd pfds[4];
             int nfds = 0;
+            int idx_ino = -1;
+            int idx_health = -1;
             pfds[nfds++] = (struct pollfd){ .fd = sock, .events = POLLIN, .revents = 0 };
             pfds[nfds++] = (struct pollfd){ .fd = g_clip_pipe[0], .events = POLLIN, .revents = 0 };
             if (ino_fd >= 0) {
+                idx_ino = nfds;
                 pfds[nfds++] = (struct pollfd){ .fd = ino_fd, .events = POLLIN, .revents = 0 };
             }
+            if (health_fd >= 0) {
+                idx_health = nfds;
+                pfds[nfds++] = (struct pollfd){ .fd = health_fd, .events = POLLIN, .revents = 0 };
+            }
 
-            int pr = poll(pfds, nfds, 2000);
+            int pr = poll(pfds, nfds, poll_ms);
             if (pr < 0) {
                 if (errno == EINTR) continue;
                 break;
             }
-
-            int64_t now = mono_ms();
-            if (now - last_rx > READ_TIMEOUT_SEC * 1000LL) {
-                break; // heartbeat timeout
-            }
-            if (now - last_ping >= HEARTBEAT_SEC * 1000LL) {
-                if (!send_frame(sock, MSG_PING, NULL, 0)) break;
-                last_ping = now;
-            }
+            if (pr == 0) continue;
 
             // 1. Incoming frame from Mac
             if (pfds[0].revents & (POLLIN | POLLHUP | POLLERR)) {
@@ -836,66 +1099,74 @@ int main(int argc, char **argv) {
                     alive = send_frame(sock, MSG_PONG, NULL, 0);
                 } else if (t == MSG_PONG) {
                     // ok
-                } else if (t == MSG_OTA_BRIDGE && buf && len > 8 && len <= (2u * 1024u * 1024u + 8u)) {
-                    if (is_hex8((const char *)buf)) {
-                        char bh[9];
-                        memcpy(bh, buf, 8);
-                        bh[8] = '\0';
+                } else if (t == MSG_OTA_COMMIT) {
+                    // C1: Mac confirmed new version connected cleanly -> remove .prev & older binaries
+                    unlink("/data/local/tmp/fold-watch.meta.prev");
+                    cleanup_old_hashed_files("fold-watch-", "", path_basename(cur_watch_bin), NULL);
+                    cleanup_old_hashed_files("fold-clip-bridge-", ".jar", path_basename(cur_bridge_jar), NULL);
+                    cleanup_old_scrcpy_files(path_basename(cur_scrcpy_jar));
+                } else if (t == MSG_OTA_BRIDGE) {
+                    char bh[32]; const uint8_t *pdata = NULL; size_t plen = 0;
+                    if (verify_ota_hmac(token, t, buf, len, bh, &pdata, &plen) && strlen(bh) == 8 && is_hex8(bh)) {
                         char new_jar[512];
-                        char keep_base[64];
-                        snprintf(keep_base, sizeof(keep_base), "fold-clip-bridge-%s.jar", bh);
-                        snprintf(new_jar, sizeof(new_jar), "/data/local/tmp/%s", keep_base);
-                        if (atomic_write_file(new_jar, buf + 8, len - 8, 0444)) {
+                        snprintf(new_jar, sizeof(new_jar), "/data/local/tmp/fold-clip-bridge-%s.jar", bh);
+                        if (atomic_write_file(new_jar, pdata, plen, 0444)) {
                             worker_close(&worker);
+                            char wh[9], old_bh[9], sv[32];
+                            parse_ver_tag(cur_ver_tag, wh, old_bh, sv);
                             snprintf(cur_bridge_jar, sizeof(cur_bridge_jar), "%s", new_jar);
-                            snprintf(classpath, sizeof(classpath), "%s:%s", scrcpy_jar, cur_bridge_jar);
-                            char wh[9] = {0};
-                            const char *colon = strchr(cur_ver_tag, ':');
-                            if (colon && (colon - cur_ver_tag) == 8) {
-                                memcpy(wh, cur_ver_tag, 8);
-                            } else {
-                                snprintf(wh, sizeof(wh), "00000000");
-                            }
-                            snprintf(cur_ver_tag, sizeof(cur_ver_tag), "%s:%s", wh, bh);
-                            cleanup_old_hashed_files("fold-clip-bridge-", ".jar", keep_base);
-                            write_meta_file(cur_watch_bin, cur_bridge_jar, scrcpy_jar,
-                                            tx_add_listener, tx_arg_count, cur_ver_tag);
+                            snprintf(classpath, sizeof(classpath), "%s:%s", cur_scrcpy_jar, cur_bridge_jar);
+                            snprintf(cur_ver_tag, sizeof(cur_ver_tag), "%s:%s:%s", wh, bh, sv);
+                            write_meta_file(cur_watch_bin, cur_bridge_jar, cur_scrcpy_jar,
+                                            tx_add_listener, tx_arg_count, cur_ver_tag, build_fp);
                             alive = send_frame(sock, MSG_OTA_ACK, NULL, 0);
                         } else {
                             alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota bridge write failed", 23);
                         }
+                    } else {
+                        alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota bridge auth/format failed", 29);
                     }
-                } else if (t == MSG_OTA_WATCH && buf && len > 8 && len <= (2u * 1024u * 1024u + 8u)) {
-                    if (is_hex8((const char *)buf)) {
-                        char wh[9];
-                        memcpy(wh, buf, 8);
-                        wh[8] = '\0';
+                } else if (t == MSG_OTA_SCRCPY) {
+                    char sv[32]; const uint8_t *pdata = NULL; size_t plen = 0;
+                    if (verify_ota_hmac(token, t, buf, len, sv, &pdata, &plen) && is_safe_ver(sv, strlen(sv))) {
+                        char new_jar[512];
+                        snprintf(new_jar, sizeof(new_jar), "/data/local/tmp/fold-sync-scrcpy-%s.jar", sv);
+                        if (atomic_write_file(new_jar, pdata, plen, 0444)) {
+                            worker_close(&worker);
+                            char wh[9], bh[9], old_sv[32];
+                            parse_ver_tag(cur_ver_tag, wh, bh, old_sv);
+                            snprintf(cur_scrcpy_jar, sizeof(cur_scrcpy_jar), "%s", new_jar);
+                            snprintf(classpath, sizeof(classpath), "%s:%s", cur_scrcpy_jar, cur_bridge_jar);
+                            snprintf(cur_ver_tag, sizeof(cur_ver_tag), "%s:%s:%s", wh, bh, sv);
+                            write_meta_file(cur_watch_bin, cur_bridge_jar, cur_scrcpy_jar,
+                                            tx_add_listener, tx_arg_count, cur_ver_tag, build_fp);
+                            alive = send_frame(sock, MSG_OTA_ACK, NULL, 0);
+                        } else {
+                            alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota scrcpy write failed", 23);
+                        }
+                    } else {
+                        alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota scrcpy auth/format failed", 29);
+                    }
+                } else if (t == MSG_OTA_WATCH) {
+                    char wh[32]; const uint8_t *pdata = NULL; size_t plen = 0;
+                    if (verify_ota_hmac(token, t, buf, len, wh, &pdata, &plen) && strlen(wh) == 8 && is_hex8(wh)) {
                         char new_bin[512];
-                        char keep_base[64];
-                        snprintf(keep_base, sizeof(keep_base), "fold-watch-%s", wh);
-                        snprintf(new_bin, sizeof(new_bin), "/data/local/tmp/%s", keep_base);
-                        if (atomic_write_file(new_bin, buf + 8, len - 8, 0755)) {
-                            char bh[9] = {0};
-                            const char *colon = strchr(cur_ver_tag, ':');
-                            if (colon && strlen(colon + 1) == 8) {
-                                memcpy(bh, colon + 1, 8);
-                            } else {
-                                snprintf(bh, sizeof(bh), "00000000");
-                            }
+                        snprintf(new_bin, sizeof(new_bin), "/data/local/tmp/fold-watch-%s", wh);
+                        if (atomic_write_file(new_bin, pdata, plen, 0755)) {
+                            char old_wh[9], bh[9], sv[32];
+                            parse_ver_tag(cur_ver_tag, old_wh, bh, sv);
                             char new_ver[64];
-                            snprintf(new_ver, sizeof(new_ver), "%s:%s", wh, bh);
-                            cleanup_old_hashed_files("fold-watch-", "", keep_base);
-                            write_meta_file(new_bin, cur_bridge_jar, scrcpy_jar,
-                                            tx_add_listener, tx_arg_count, new_ver);
+                            snprintf(new_ver, sizeof(new_ver), "%s:%s:%s", wh, bh, sv);
+
+                            // C1: Save A/B rollback backup BEFORE pointing meta to new binary; keep old binary!
+                            copy_file_atomic("/data/local/tmp/fold-watch.meta", "/data/local/tmp/fold-watch.meta.prev", 0644);
+                            write_meta_file(new_bin, cur_bridge_jar, cur_scrcpy_jar,
+                                            tx_add_listener, tx_arg_count, new_ver, build_fp);
                             (void)send_frame(sock, MSG_OTA_ACK, NULL, 0);
                             free(buf);
-                            close(sock);
-                            worker_close(&worker);
-                            if (ino_fd >= 0) close(ino_fd);
-                            close(g_clip_pipe[0]);
-                            close(g_clip_pipe[1]);
+                            buf = NULL;
 
-                            // Pass token over anonymous pipe to stdin and execv in-place (same PID, zero disk secret)
+                            // Keep all CLOEXEC fds open until execv succeeds so failure falls back cleanly!
                             int tpipe[2];
                             if (pipe(tpipe) == 0) {
                                 char tline[66];
@@ -905,8 +1176,9 @@ int main(int argc, char **argv) {
                                 ssize_t wr = write(tpipe[1], tline, 65);
                                 (void)wr;
                                 memset(tline, 0, sizeof(tline));
-                                memset(token, 0, sizeof(token));
                                 close(tpipe[1]);
+
+                                int saved_stdin = fcntl(STDIN_FILENO, F_DUPFD_CLOEXEC, 3);
                                 dup2(tpipe[0], STDIN_FILENO);
                                 if (tpipe[0] > STDIN_FILENO) close(tpipe[0]);
 
@@ -916,15 +1188,25 @@ int main(int argc, char **argv) {
                                 snprintf(args_s, sizeof(args_s), "%d", tx_arg_count);
                                 char *new_argv[] = {
                                     new_bin, (char *)mac_ip, port_s, (char *)shot_dir,
-                                    (char *)scrcpy_jar, cur_bridge_jar, (char *)last_uri_file,
+                                    cur_scrcpy_jar, cur_bridge_jar, (char *)last_uri_file,
                                     tx_s, args_s, new_ver, NULL
                                 };
                                 execv(new_bin, new_argv);
+
+                                // execv failed -> restore stdin and A/B rollback meta, keep running old binary!
+                                if (saved_stdin >= 0) {
+                                    dup2(saved_stdin, STDIN_FILENO);
+                                    close(saved_stdin);
+                                }
+                                copy_file_atomic("/data/local/tmp/fold-watch.meta.prev", "/data/local/tmp/fold-watch.meta", 0644);
+                                unlink("/data/local/tmp/fold-watch.meta.prev");
+                                alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota execv failed (rolled back)", 30);
                             }
-                            _exit(126);
                         } else {
                             alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota watch write failed", 22);
                         }
+                    } else {
+                        alive = send_frame(sock, MSG_ERR, (const uint8_t *)"ota watch auth/format failed", 28);
                     }
                 } else if (t == MSG_MAC_TEXT || t == MSG_MAC_IMG) {
                     suppress_clip_until = mono_ms() + 1500;
@@ -933,8 +1215,12 @@ int main(int argc, char **argv) {
                     if (worker_call(&worker, wreq, buf, len, &rt, &rb, &rl)) {
                         if (rt == MSG_ERR && rb && rl > 0) {
                             alive = send_frame(sock, MSG_ERR, rb, rl);
+                        } else {
+                            alive = send_frame(sock, MSG_SET_ACK, NULL, 0);
                         }
                         free(rb);
+                    } else {
+                        alive = send_frame(sock, MSG_ERR, (const uint8_t *)"worker_call set failed", 22);
                     }
                     suppress_clip_until = mono_ms() + 800;
                 }
@@ -945,6 +1231,7 @@ int main(int argc, char **argv) {
             // 2. Native IClipboard callback triggered
             if (pfds[1].revents & POLLIN) {
                 while (read(g_clip_pipe[0], drain, sizeof(drain)) > 0) {}
+                if (g_stop) break;
                 if (mono_ms() >= suppress_clip_until) {
                     uint8_t rt = 0; uint8_t *rb = NULL; uint32_t rl = 0;
                     if (worker_call(&worker, WMSG_READ_CLIP, NULL, 0, &rt, &rb, &rl)) {
@@ -958,13 +1245,15 @@ int main(int argc, char **argv) {
                             alive = send_frame(sock, MSG_ERR, rb, rl);
                         }
                         free(rb);
+                    } else {
+                        alive = send_frame(sock, MSG_ERR, (const uint8_t *)"worker_call read failed", 23);
                     }
                 }
                 if (!alive) break;
             }
 
             // 3. Kernel inotify new screenshot (handled purely in C, zero Java startup!)
-            if (nfds >= 3 && (pfds[2].revents & POLLIN)) {
+            if (idx_ino >= 0 && (pfds[idx_ino].revents & POLLIN)) {
                 char ibuf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
                 ssize_t inlen;
                 while ((inlen = read(ino_fd, ibuf, sizeof(ibuf))) > 0) {
@@ -982,6 +1271,11 @@ int main(int argc, char **argv) {
                     if (!alive) break;
                 }
             }
+
+            // 4. Authenticated loopback health probe from FoldSyncBoot watchdog
+            if (idx_health >= 0 && (pfds[idx_health].revents & POLLIN)) {
+                serve_health_socket(health_fd, token);
+            }
         }
 
         close(sock);
@@ -989,6 +1283,7 @@ int main(int argc, char **argv) {
 
     worker_close(&worker);
     if (ino_fd >= 0) close(ino_fd);
+    if (health_fd >= 0) close(health_fd);
     close(g_clip_pipe[0]);
     close(g_clip_pipe[1]);
     memset(token, 0, sizeof(token));

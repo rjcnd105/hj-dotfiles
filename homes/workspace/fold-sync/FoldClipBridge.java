@@ -219,6 +219,17 @@ public class FoldClipBridge {
         }
     }
 
+    private static final class ExposedBaos extends ByteArrayOutputStream {
+        ExposedBaos(int initCap) { super(initCap); }
+        byte[] internalBuf() { return buf; }
+    }
+
+    private static final class ImageSlice {
+        final byte[] buf;
+        final int len;
+        ImageSlice(byte[] buf, int len) { this.buf = buf; this.len = len; }
+    }
+
     private static void handleReadClip(DataOutputStream dout) throws Exception {
         try {
             ClipData clip = clipboardManager.getPrimaryClip();
@@ -268,13 +279,13 @@ public class FoldClipBridge {
                     writeFrame(dout, WMSG_NOOP, null, 0, 0);
                     return;
                 }
-                byte[] imgData = readImageBytes(uri, hasImageMime);
-                if (imgData != null && imgData.length >= 12) {
-                    // Frame payload: [src=0 (clip)][raw image bytes]
+                ImageSlice imgData = readImageBytes(uri, hasImageMime);
+                if (imgData != null && imgData.len >= 12) {
+                    // Frame payload: [src=0 (clip)][raw image bytes] (zero double-copy)
                     dout.writeByte(MSG_FOLD_IMG);
-                    dout.writeInt(1 + imgData.length);
+                    dout.writeInt(1 + imgData.len);
                     dout.writeByte(0);
-                    dout.write(imgData);
+                    dout.write(imgData.buf, 0, imgData.len);
                     dout.flush();
                     return;
                 }
@@ -435,13 +446,13 @@ public class FoldClipBridge {
         }
     }
 
-    private static byte[] readImageBytes(Uri uri, boolean hasImageMime) {
+    private static ImageSlice readImageBytes(Uri uri, boolean hasImageMime) {
         if (uri != null && "content".equals(uri.getScheme())) {
-            byte[] fromIcp = readFromContentProvider(uri);
+            ImageSlice fromIcp = readFromContentProvider(uri);
             if (fromIcp != null) return fromIcp;
         }
         if (uri != null && "file".equals(uri.getScheme()) && uri.getPath() != null) {
-            byte[] fromFile = readBoundedImageFile(new File(uri.getPath()));
+            ImageSlice fromFile = readBoundedImageFile(new File(uri.getPath()));
             if (fromFile != null) return fromFile;
         }
         if (hasImageMime) {
@@ -450,7 +461,7 @@ public class FoldClipBridge {
         return null;
     }
 
-    private static byte[] readFromContentProvider(Uri uri) {
+    private static ImageSlice readFromContentProvider(Uri uri) {
         String authority = stripUserPrefix(uri.getAuthority());
         if (authority == null || authority.isEmpty()) return null;
         Object icp = acquireProvider(authority);
@@ -463,7 +474,7 @@ public class FoldClipBridge {
                     if (afdObj instanceof AssetFileDescriptor) {
                         try (AssetFileDescriptor afd = (AssetFileDescriptor) afdObj;
                              InputStream is = afd.createInputStream()) {
-                            byte[] data = readBoundedImageStream(is);
+                            ImageSlice data = readBoundedImageStream(is);
                             if (data != null) return data;
                         }
                     }
@@ -477,7 +488,7 @@ public class FoldClipBridge {
                         if (afdObj instanceof AssetFileDescriptor) {
                             try (AssetFileDescriptor afd = (AssetFileDescriptor) afdObj;
                                  InputStream is = afd.createInputStream()) {
-                                byte[] data = readBoundedImageStream(is);
+                                ImageSlice data = readBoundedImageStream(is);
                                 if (data != null) return data;
                             }
                         }
@@ -491,7 +502,7 @@ public class FoldClipBridge {
                     if (pfdObj instanceof ParcelFileDescriptor) {
                         try (ParcelFileDescriptor pfd = (ParcelFileDescriptor) pfdObj;
                              FileInputStream fis = new FileInputStream(pfd.getFileDescriptor())) {
-                            byte[] data = readBoundedImageStream(fis);
+                            ImageSlice data = readBoundedImageStream(fis);
                             if (data != null) return data;
                         }
                     }
@@ -503,7 +514,7 @@ public class FoldClipBridge {
         return null;
     }
 
-    private static byte[] readFromSamsungClipboard() {
+    private static ImageSlice readFromSamsungClipboard() {
         try {
             Object scm = ctx.getSystemService("semclipboard");
             if (scm == null) return null;
@@ -517,7 +528,7 @@ public class FoldClipBridge {
                     if (pfdObj instanceof ParcelFileDescriptor) {
                         try (ParcelFileDescriptor pfd = (ParcelFileDescriptor) pfdObj;
                              FileInputStream fis = new FileInputStream(pfd.getFileDescriptor())) {
-                            byte[] data = readBoundedImageStream(fis);
+                            ImageSlice data = readBoundedImageStream(fis);
                             if (data != null) return data;
                         }
                     }
@@ -602,7 +613,7 @@ public class FoldClipBridge {
         return null;
     }
 
-    private static byte[] readBoundedImageFile(File f) {
+    private static ImageSlice readBoundedImageFile(File f) {
         if (!f.isFile() || !f.canRead()) return null;
         try (FileInputStream fis = new FileInputStream(f)) {
             return readBoundedImageStream(fis);
@@ -611,12 +622,12 @@ public class FoldClipBridge {
         }
     }
 
-    private static byte[] readBoundedImageStream(InputStream is) throws Exception {
+    private static ImageSlice readBoundedImageStream(InputStream is) throws Exception {
         if (is == null) return null;
         byte[] buf = new byte[16384];
         byte[] header = new byte[12];
         int headerRead = 0;
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        ExposedBaos bos = new ExposedBaos(65536);
         int total = 0;
         int n;
         while ((n = is.read(buf)) > 0) {
@@ -631,7 +642,7 @@ public class FoldClipBridge {
             bos.write(buf, 0, n);
         }
         if (total < 12 || !looksLikeImage(header, headerRead)) return null;
-        return bos.toByteArray();
+        return new ImageSlice(bos.internalBuf(), bos.size());
     }
 
     private static String readSmallTextFile(File f) {
