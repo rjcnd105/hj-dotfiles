@@ -52,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$HOME/.claude/hooks/ask-protected-push.sh\" --antigravity",
+            "command": "[ -x \"$HOME/.local/bin/hj-guard\" ] && exec \"$HOME/.local/bin/hj-guard\" --antigravity; exec sh \"$HOME/.claude/hooks/ask-protected-push.sh\" --antigravity",
             "timeout": 10
           }
         ]

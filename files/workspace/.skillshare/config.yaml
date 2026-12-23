@@ -272,6 +272,54 @@ skills:
     branch: main
   - name: socratic-tutor
     source: github.com/janestreet/agent_skills/socratic-tutor
+  - name: hallmark
+    source: github.com/Nutlope/hallmark/skills/hallmark
+  - name: animate
+    source: github.com/emilkowalski/skills/skills/animate
+  - name: animate-expo
+    source: github.com/emilkowalski/skills/skills/animate-expo
+  - name: animation-performance
+    source: github.com/emilkowalski/skills/skills/animation-performance
+  - name: animation-vocabulary
+    source: github.com/emilkowalski/skills/skills/animation-vocabulary
+  - name: apple-design
+    source: github.com/emilkowalski/skills/skills/apple-design
+  - name: ask-emil
+    source: github.com/emilkowalski/skills/skills/ask-emil
+  - name: ask-sonner
+    source: github.com/emilkowalski/skills/skills/ask-sonner
+  - name: emil-design-eng
+    source: github.com/emilkowalski/skills/skills/emil-design-eng
+  - name: gestures
+    source: github.com/emilkowalski/skills/skills/gestures
+  - name: interrupt-ui
+    source: github.com/emilkowalski/skills/skills/interrupt-ui
+  - name: learn-taste
+    source: github.com/emilkowalski/skills/skills/learn-taste
+  - name: mobile-native
+    source: github.com/emilkowalski/skills/skills/mobile-native
+  - name: pick-ui-library
+    source: github.com/emilkowalski/skills/skills/pick-ui-library
+  - name: prototype
+    source: github.com/emilkowalski/skills/skills/prototype
+  - name: review-animations
+    source: github.com/emilkowalski/skills/skills/review-animations
+  - name: ui-research
+    source: github.com/emilkowalski/skills/skills/ui-research
+  - name: write-swift
+    source: github.com/emilkowalski/skills/skills/write-swift
+  - name: break-ui
+    source: github.com/emilkowalski/skills/skills/break-ui
+  - name: choreograph
+    source: github.com/emilkowalski/skills/skills/choreograph
+  - name: find-animation-opportunities
+    source: github.com/emilkowalski/skills/skills/find-animation-opportunities
+  - name: fix-layout-shift
+    source: github.com/emilkowalski/skills/skills/fix-layout-shift
+  - name: improve-animations
+    source: github.com/emilkowalski/skills/skills/improve-animations
+  - name: remove-animations
+    source: github.com/emilkowalski/skills/skills/remove-animations
 
 # .skillshare/extras/agent-guide/AGENTS.md is the harness-agnostic shared core.
 # Each agent keeps its own rules separately: Claude uses .claude/rules/*.md,
@@ -301,8 +349,14 @@ extras:
 mcp:
   servers:
     iphone:
-      command: /opt/homebrew/opt/iphone-control/bin/iphone-control
+      command: /Users/hj/.local/bin/mcp-lazy
       args:
+        - --idle-secs
+        - "180"
+        - --cache-file
+        - /Users/hj/.config/iphone-control/env
+        - --
+        - /opt/homebrew/opt/iphone-control/bin/iphone-control
         - mcp
         - --local
       targets:
@@ -314,8 +368,14 @@ mcp:
         description: Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)
         exposure: codemode
     agent-device:
-      command: /Users/hj/.local/bin/agent-device
+      command: /Users/hj/.local/bin/mcp-lazy
       args:
+        - --idle-secs
+        - "180"
+        - --cache-file
+        - /Users/hj/.local/share/mise/installs/npm-agent-device/latest/package.json
+        - --
+        - /Users/hj/.local/bin/agent-device
         - mcp
       targets:
         - claude
@@ -326,7 +386,7 @@ mcp:
         description: Fast Android & mobile device control (bundled snapshot-helper & Unicode/Korean IME helper, ref-based diff snapshots, CLI & MCP)
         exposure: codemode
     hj-team:
-      command: hj-team
+      command: /Users/hj/.local/bin/hj-team
       args:
         - mcp
       targets:

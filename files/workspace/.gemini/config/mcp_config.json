@@ -1,35 +1,50 @@
 {
 	"mcpServers": {
 		"hj-team": {
-			"command": "hj-team",
-			"args": ["mcp"]
+			"command": "/Users/hj/.local/bin/hj-team",
+			"args": [
+				"mcp"
+			]
 		},
 		"hindsight": {
-			"command": "node",
-			"args": [
-				"--preserve-symlinks-main",
-				"/Users/hj/.hindsight/coding-agents/dist/mcp-server.js"
-			],
+			"command": "/Users/hj/.local/scripts/hindsight-mcp-launcher",
+			"args": [],
 			"env": {
 				"HINDSIGHT_MCP_HARNESS": "antigravity-cli"
 			}
 		},
 		"iphone": {
-			"command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+			"command": "/Users/hj/.local/bin/mcp-lazy",
 			"args": [
+				"--idle-secs",
+				"180",
+				"--cache-file",
+				"/Users/hj/.config/iphone-control/env",
+				"--",
+				"/opt/homebrew/opt/iphone-control/bin/iphone-control",
 				"mcp",
 				"--local"
 			]
 		},
 		"agent-desktop": {
-			"command": "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
+			"command": "/Users/hj/.local/bin/mcp-lazy",
 			"args": [
+				"--idle-secs",
+				"180",
+				"--",
+				"/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
 				"mcp"
 			]
 		},
 		"agent-device": {
-			"command": "/Users/hj/.local/bin/agent-device",
+			"command": "/Users/hj/.local/bin/mcp-lazy",
 			"args": [
+				"--idle-secs",
+				"180",
+				"--cache-file",
+				"/Users/hj/.local/share/mise/installs/npm-agent-device/latest/package.json",
+				"--",
+				"/Users/hj/.local/bin/agent-device",
 				"mcp"
 			]
 		}

@@ -24,31 +24,47 @@
     },
     "iphone": {
       "args": [
+        "--idle-secs",
+        "180",
+        "--cache-file",
+        "/Users/hj/.config/iphone-control/env",
+        "--",
+        "/opt/homebrew/opt/iphone-control/bin/iphone-control",
         "mcp",
         "--local"
       ],
-      "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+      "command": "/Users/hj/.local/bin/mcp-lazy",
       "type": "stdio"
     },
     "agent-desktop": {
       "args": [
+        "--idle-secs",
+        "180",
+        "--",
+        "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
         "mcp"
       ],
-      "command": "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
+      "command": "/Users/hj/.local/bin/mcp-lazy",
       "type": "stdio"
     },
     "hj-team": {
       "args": [
         "mcp"
       ],
-      "command": "hj-team",
+      "command": "/Users/hj/.local/bin/hj-team",
       "type": "stdio"
     },
     "agent-device": {
       "args": [
+        "--idle-secs",
+        "180",
+        "--cache-file",
+        "/Users/hj/.local/share/mise/installs/npm-agent-device/latest/package.json",
+        "--",
+        "/Users/hj/.local/bin/agent-device",
         "mcp"
       ],
-      "command": "/Users/hj/.local/bin/agent-device",
+      "command": "/Users/hj/.local/bin/mcp-lazy",
       "type": "stdio"
     }
   }

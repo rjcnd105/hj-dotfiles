@@ -81,7 +81,7 @@ sops 템플릿의 `restartUnits`에는 이미 있는 유닛만 넣는다. 없는
 
 `hj-team`은 Hindsight에 직접 쓰지 않는다. run 회고(`retro.md`)와 SIM ledger(`.hj-team/sim-ledger.jsonl`)는 로컬 파일이고, 세션을 넘는 교훈은 PO 세션 retain으로만 들어간다.
 
-Codex와 Claude Code는 `files/workspace/.local/scripts/hindsight-mcp-launcher` (`~/.local/scripts/hindsight-mcp-launcher`)를 통해 Hindsight MCP를 실행한다. 이 런처는 `~/.local/bin/mcp-lazy`가 있으면 180초 유휴 회수·`HINDSIGHT_*` 환경 변수 및 `~/.hindsight/coding-agent.json` 기반 캐시 키로 실행하고, 새 머신이나 롤백 등으로 `mcp-lazy`가 아직 없으면 `node --preserve-symlinks-main`으로 자동 폴백한다. Codex는 위 표의 `config.toml`에서 관리한다.
+Codex, Claude Code, Antigravity는 `files/workspace/.local/scripts/hindsight-mcp-launcher` (`~/.local/scripts/hindsight-mcp-launcher`)를 통해 Hindsight MCP를 실행한다. 이 런처는 `~/.local/bin/mcp-lazy`가 있으면 180초 유휴 회수·`HINDSIGHT_*` 환경 변수 및 `~/.hindsight/coding-agent.json` 기반 캐시 키로 실행하고, 새 머신이나 롤백 등으로 `mcp-lazy`가 아직 없으면 `node --preserve-symlinks-main`으로 자동 폴백한다. Codex는 위 표의 `config.toml`, Antigravity는 `mcp_config.json`에서 관리한다. 동일하게 `agent-device`(mise `latest/package.json` `--cache-file`), `iphone`, `agent-desktop`도 180초 유휴 회수 `mcp-lazy`로 감싸며(`hj-team`은 이미 대기 ~2 MiB·응답 ~3.7ms의 네이티브 Rust 프론트도어이므로 직결 유지), `agent-device`가 호출 시 별도로 띄우는 백그라운드 데몬(`PPID=1`)은 자체 유휴 TTL(기본 약 5분, `AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS`) 뒤 자동 종료된다.
 
 Claude Code의 사용자 범위 MCP는 저장소 밖 `~/.claude.json`에 있어 새 머신에서는 한 번 등록한다.
 

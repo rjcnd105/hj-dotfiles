@@ -4,24 +4,36 @@
       "args": [
         "mcp"
       ],
-      "command": "hj-team",
+      "command": "/Users/hj/.local/bin/hj-team",
       "description": "Sub-millisecond UDS Blackboard, silent report, TTL file/compute leases, and atomic work-stealing DAG queue for hj-team squads",
       "exposure": "codemode"
     },
     "iphone": {
       "args": [
+        "--idle-secs",
+        "180",
+        "--cache-file",
+        "/Users/hj/.config/iphone-control/env",
+        "--",
+        "/opt/homebrew/opt/iphone-control/bin/iphone-control",
         "mcp",
         "--local"
       ],
-      "command": "/opt/homebrew/opt/iphone-control/bin/iphone-control",
+      "command": "/Users/hj/.local/bin/mcp-lazy",
       "description": "Native iOS 27+ iPhone control (accessibility tree, HID input, screenshots, Safari WebView JS)",
       "exposure": "codemode"
     },
     "agent-device": {
       "args": [
+        "--idle-secs",
+        "180",
+        "--cache-file",
+        "/Users/hj/.local/share/mise/installs/npm-agent-device/latest/package.json",
+        "--",
+        "/Users/hj/.local/bin/agent-device",
         "mcp"
       ],
-      "command": "/Users/hj/.local/bin/agent-device",
+      "command": "/Users/hj/.local/bin/mcp-lazy",
       "description": "Fast Android & mobile device control (bundled snapshot-helper & Unicode/Korean IME helper, ref-based diff snapshots, CLI & MCP)",
       "exposure": "codemode"
     }
