@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "web-feature-squad",
-  "version": 11,
+  "version": 13,
   "name": "Web Feature Squad",
-  "description": "범용 웹 기능을 구현하고 실제 브라우저 QA와 적대적 코드 리뷰를 병렬로 돌릴 때. 기본: 프론트엔드 개발(implement, 영역별 1~N), Web QA(browser-qa)·코드 리뷰어(deep-review)는 모든 개발 슬라이스를 공용 검토. 선택: 디자이너(ux-ideate), 상위 조언자(plan), 작업 보고서(report).",
+  "description": "범용 웹 기능을 구현하고 실제 브라우저 QA와 적대적 코드 리뷰를 병렬로 돌릴 때. 기본: 프론트엔드 개발(implement, 1~N), Web QA(browser-qa), 코드 리뷰어(deep-review). 선택: 디자이너, 성능 리뷰어(light-review), 상위 조언자(plan), 시스템 루퍼(looper), 작업 보고서(report).",
   "poNotify": "digest",
   "peerDelivery": "mailbox",
   "hindsightWorkers": "off",
@@ -28,7 +28,7 @@
       "checkpoints": [
         "Run the project's typecheck and focused unit tests."
       ],
-      "instructions": "Implement each assigned slice within the ownership scope and run focused checks before marking it ready. When the parent scales dev (dev-2…), edit only your assigned files. You share one checkout, so report errors in another dev's files to that dev and the parent instead of fixing them. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hj-team ready로 보고한다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
+      "instructions": "Implement each assigned slice within the ownership scope and run focused checks before marking it ready. When the parent scales dev (dev-2…), edit only your assigned files. You share one checkout, so report errors in another dev's files to that dev and the parent instead of fixing them. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hj-team ready로 보고한다.",
       "tools": [
         "@project-checks"
       ],
@@ -82,7 +82,7 @@
       "checkpoints": [
         "Cite file and line evidence for each material finding."
       ],
-      "instructions": "Review each slice diff independently for regressions, contract violations, and missing tests. Do not edit files. 실제 실패·계약 위반·필수 검증 누락만 차단한다. 기존 검사로 잡히는 동작에 새 테스트를 요구하지 않는다. PASS는 근거 한 줄, FAIL은 중요도순 위치·재현·영향만, 긴 증거는 경로로 보낸다. 외부 입력 경계와 비동기 순서 역전, 실패 후 보존할 상태를 확인한다.",
+      "instructions": "Review each slice diff independently for regressions, contract violations, and missing tests. Do not edit files. 외부 입력 경계와 비동기 순서 역전, 실패 후 보존할 상태를 확인한다.",
       "freshContext": true,
       "tools": [
         "변경 파일·헝크부터, 재검토는 이전 지적과 새 변경부터.",
@@ -181,6 +181,35 @@
         "실패한 검사와 건너뛴 검증을 숨기지 않고 적었다"
       ],
       "instructions": "parent가 지정한 단위(티켓·슬라이스)가 끝날 때마다 다른 role의 result와 run artifacts/의 증거를 모아 작업 보고서를 Claude 아티팩트 한 페이지로 만들고 링크를 `hj-team send parent --kind result`로 보낸다. 같은 런에서는 새로 만들지 않고 같은 아티팩트를 갱신한다. 보고서의 칸, 순서, 말투, 증거·링크·가림 규칙은 `hj-into` 스킬의 작업 보고서 포맷(`formats/report.md`)을 따른다. 단계는 parent가 말하지 않으면 `간단히`다. 스크린샷과 영상은 파일을 아티팩트에 함께 올린다(로컬 경로 링크는 아티팩트에서 열리지 않는다). 증거가 없으면 지어내지 말고 QA 역할(없으면 parent)에 `hj-team send --kind ask`로 요청한다. 코드는 수정하지 않는다."
+    },
+    {
+      "id": "looper",
+      "title": "팀 리드(루퍼) · 시스템 병목 최적화",
+      "route": "looper",
+      "default": false,
+      "readOnly": false,
+      "verify": false,
+      "skills": [
+        "looper"
+      ],
+      "tools": [
+        "@project-checks"
+      ],
+      "talksTo": [
+        "dev",
+        "web-qa",
+        "reviewer",
+        "designer",
+        "advisor",
+        "perf-reviewer",
+        "reporter"
+      ],
+      "checkpoints": [
+        "측정된 가장 큰 병목(재작업·느린 검사·충돌·반복 결함)을 직접 고치고 동일 조건 전후 수치를 검증했다",
+        "재발 방지 장치를 lint·검사·스크립트·타입·fact 중 하나로 고정하고 SIM 원장(meta-ledger)에 keep/revert를 기록했다"
+      ],
+      "instructions": "팀 리드(루퍼). `looper` 스킬 절차에 따라 격리 워크트리에서 측정된 #1 병목을 직접 고치고 재발 방지 장치와 SIM 원장을 갱신하며, 웨이브 경계마다 메타 점검 결과를 PO에 보낸다.",
+      "worktree": true
     }
   ]
 }

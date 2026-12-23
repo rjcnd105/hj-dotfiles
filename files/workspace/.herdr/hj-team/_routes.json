@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "models": {
     "claude-opus-5-6": {
       "harness": "claude",
@@ -14,19 +14,20 @@
         "low",
         "medium",
         "high",
-        "xhigh",
-        "max"
+        "xhigh"
       ],
       "tier": 3
     },
-    "claude-sonnet-5-6": {
-      "harness": "claude",
+    "pi:openai-codex/gpt-6.3-astra": {
+      "harness": "pi",
       "command": [
-        "claude",
+        "pi",
+        "--provider",
+        "openai-codex",
         "--model",
-        "claude-sonnet-5-6"
+        "gpt-6.3-astra"
       ],
-      "effortFlag": "--effort",
+      "effortFlag": "--thinking",
       "efforts": [
         "low",
         "medium",
@@ -34,7 +35,7 @@
         "xhigh",
         "max"
       ],
-      "tier": 2
+      "tier": 3
     },
     "pi:google-ai-ultra/gemini-helium": {
       "harness": "pi",
@@ -113,10 +114,6 @@
           "effort": "xhigh"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "xhigh"
-        },
-        {
           "model": "pi:google-ai-ultra/gemini-helium",
           "effort": "xhigh"
         },
@@ -129,7 +126,7 @@
           "effort": "xhigh"
         }
       ],
-      "why": "아키텍처 설계, 기획·티켓 분석, 다단계 계획 수립과 최종 판단(Anthropic 공식 대규모 에이전트 오케스트레이션 권장 유지; Claude 한도 소진 시 큰 그림에 강한 Neon 우선 전환)"
+      "why": "아키텍처 설계, 기획·티켓 분석, 다단계 계획 수립과 최종 판단(Anthropic 공식 대규모 에이전트 오케스트레이션 권장 유지; Claude 한도 소진 시 큰 그림에 강한 Neon 우선 전환, 목표·검증 기준을 확정한 뒤 실행·최적화는 Opus 5.6 xhigh에 위임)"
     },
     "implement": {
       "command": [
@@ -141,7 +138,7 @@
       ],
       "fallbacks": [
         {
-          "model": "claude-sonnet-5-6",
+          "model": "claude-opus-5-6",
           "effort": "high"
         },
         {
@@ -151,10 +148,6 @@
         {
           "model": "agy:gemini-helium",
           "effort": "xhigh"
-        },
-        {
-          "model": "claude-opus-5-6",
-          "effort": "medium"
         },
         {
           "model": "gpt-6.2-sol",
@@ -173,7 +166,7 @@
           "effort": "medium"
         }
       ],
-      "why": "계약과 범위가 명확한 일상 기능 구현·리팩터링·반복 테스트 워커(GPT-6.3 Astra medium으로 Codex 쿼터 분산·출력 효율 확보, 소진 시 Sonnet 5.6 high → Gemini Helium xhigh 순 전환; 소규모 버그 수정은 implement-small, 고난도 상태 머신·3D/백엔드는 implement-complex 사용)"
+      "why": "계약과 범위가 명확한 일상 기능 구현·리팩터링·반복 테스트 워커(GPT-6.3 Astra medium으로 Codex 쿼터 분산·출력 효율 확보, 소진 시 명확한 계약 기반 구현에 강한 Opus 5.6 high 우선 전환; 소규모 수정은 implement-small, 고난도 구현은 implement-complex, 초고난도 eval/hill climbing은 hill-climb 사용)"
     },
     "implement-small": {
       "command": [
@@ -189,8 +182,8 @@
           "effort": "xhigh"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "medium"
+          "model": "claude-opus-5-6",
+          "effort": "low"
         },
         {
           "model": "gpt-6.3-astra",
@@ -207,13 +200,9 @@
         {
           "model": "agy:gemini-4-neon",
           "effort": "medium"
-        },
-        {
-          "model": "claude-opus-5-6",
-          "effort": "medium"
         }
       ],
-      "why": "원인·범위가 좁혀진 소규모 버그·티켓의 외과적 최소 수정과 빠른 테스트 반복(SWE-sweep 18.9%·반복 읽기 -54%·되돌림 -40%, Pi 소진 시 Antigravity Helium → Sonnet 5.6 순 전환)"
+      "why": "원인·범위가 좁혀진 소규모 버그·티켓의 외과적 최소 수정과 빠른 테스트 반복(SWE-sweep 18.9%·반복 읽기 -54%·되돌림 -40%, Pi 소진 시 Antigravity Helium → 간단한 목표 명확 수정에 효율적인 Opus 5.6 low 순 전환; low는 medium과 품질 차이가 거의 없음)"
     },
     "implement-complex": {
       "command": [
@@ -221,19 +210,11 @@
         "--model",
         "claude-opus-5-6",
         "--effort",
-        "high"
+        "xhigh"
       ],
       "fallbacks": [
         {
           "model": "gpt-6.3-astra",
-          "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
-          "effort": "xhigh"
-        },
-        {
-          "model": "claude-fable-5-2",
           "effort": "high"
         },
         {
@@ -242,6 +223,10 @@
         },
         {
           "model": "agy:gemini-4-neon",
+          "effort": "high"
+        },
+        {
+          "model": "claude-fable-5-2",
           "effort": "high"
         },
         {
@@ -257,7 +242,39 @@
           "effort": "xhigh"
         }
       ],
-      "why": "복잡한 상태 머신·3D/게임 로직·다중 파일 백엔드 계약 등 고난도 구현(FrontierCode 2.0 57.6%·Terminal-Bench 4.1 73.0% 1위·공간 추론 급상승, deep-review Neon과 이종 모델 교차 유지; 소진·가드레일 오탐 시 Astra 6.3 1순위 fallback)"
+      "why": "명확한 목표·계약·테스트가 주어진 복잡한 상태 머신·3D/게임 로직·다중 파일 백엔드 구현과 반복 개선(Opus 5.6 xhigh; FrontierCode 2.0 57.6%·Terminal-Bench 4.1 73.0% 1위·복잡한 eval/에이전트 hill climbing 최강, deep-review/ideate-optimize의 Gemini Neon과 짝지어 계획 검토·과적합 방지 병행, 더 복잡한 장기 hill climbing은 hill-climb(GPT-6.3 Astra max) 사용)"
+    },
+    "hill-climb": {
+      "command": [
+        "pi",
+        "--model",
+        "gpt-6.3-astra",
+        "--thinking",
+        "max"
+      ],
+      "fallbacks": [
+        {
+          "model": "claude-opus-5-6",
+          "effort": "xhigh"
+        },
+        {
+          "model": "pi:google-ai-ultra/gemini-4-neon",
+          "effort": "xhigh"
+        },
+        {
+          "model": "agy:gemini-4-neon",
+          "effort": "xhigh"
+        },
+        {
+          "model": "claude-fable-5-2",
+          "effort": "xhigh"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        }
+      ],
+      "why": "명확한 수치 목표·eval 스위트·테스트 기준을 두고 장시간 반복 개선(hill climbing)하는 최고난도 에이전트·알고리즘 최적화(GPT-6.3 Astra max — Opus 5.6 max 대비 상위호환; 목표·검증 기준을 반드시 명시하고 Gemini Neon으로 계획 검토·과적합 방지를 병행할 때 사용)"
     },
     "creative-dev": {
       "command": [
@@ -274,11 +291,7 @@
         },
         {
           "model": "claude-opus-5-6",
-          "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
-          "effort": "high"
+          "effort": "xhigh"
         },
         {
           "model": "claude-fable-5-2",
@@ -301,7 +314,7 @@
           "effort": "high"
         }
       ],
-      "why": "모션·인터랙션 변형 탐색, 감각적 UI 구현, 코드 블로트 정리처럼 사람 같은 UX 직관과 창의성이 필요한 프론트엔드 개발(Pi 소진 시 Antigravity Neon → 공간·프론트엔드 강점의 Opus 5.6 순 전환)"
+      "why": "모션·인터랙션 변형 탐색, 감각적 UI 구현, 코드 블로트 정리처럼 사람 같은 UX 직관과 창의성이 필요한 프론트엔드 개발(Pi 소진 시 Antigravity Neon → 공간·프론트엔드 강점의 Opus 5.6 xhigh 순 전환)"
     },
     "ux-ideate": {
       "command": [
@@ -318,11 +331,7 @@
         },
         {
           "model": "claude-opus-5-6",
-          "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
-          "effort": "high"
+          "effort": "xhigh"
         },
         {
           "model": "claude-fable-5-2",
@@ -345,7 +354,7 @@
           "effort": "high"
         }
       ],
-      "why": "사용자 여정·인터랙션 상태·UX 브레인스토밍과 직관적 플로우 설계에 강함(Pi 소진 시 Antigravity Neon → Opus 5.6 순 전환)"
+      "why": "사용자 여정·인터랙션 상태·UX 브레인스토밍과 직관적 플로우 설계에 강함(Pi 소진 시 Antigravity Neon → Opus 5.6 xhigh 순 전환)"
     },
     "deep-review": {
       "command": [
@@ -361,20 +370,16 @@
           "effort": "high"
         },
         {
+          "model": "claude-opus-5-6",
+          "effort": "xhigh"
+        },
+        {
           "model": "gpt-6.3-astra",
           "effort": "xhigh"
         },
         {
-          "model": "claude-opus-5-6",
-          "effort": "high"
-        },
-        {
           "model": "claude-fable-5-2",
           "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
-          "effort": "xhigh"
         },
         {
           "model": "pi:google-ai-ultra/gemini-helium",
@@ -389,7 +394,7 @@
           "effort": "xhigh"
         }
       ],
-      "why": "구현(Astra/Opus 5.6/Helium)과 이종 모델 교차를 유지하는 적대적 코드 리뷰·회귀·결함 탐지(Pi 소진 시 Antigravity Neon → Astra xhigh 순 전환, 중요 변경의 세부 누락 보완은 strict-review 병행)"
+      "why": "구현(Astra/Opus 5.6/Helium)과 이종 모델 교차 및 계획·과적합(overfitting) 방지를 맡는 적대적 코드 리뷰·회귀·결함 탐지(Pi 소진 시 Antigravity Neon → Opus 5.6 xhigh → Astra xhigh 순 전환, 중요 변경의 세부 누락 보완은 strict-review 병행)"
     },
     "strict-review": {
       "command": [
@@ -405,7 +410,7 @@
       "fallbacks": [
         {
           "model": "claude-opus-5-6",
-          "effort": "high"
+          "effort": "xhigh"
         },
         {
           "model": "pi:google-ai-ultra/gemini-4-neon",
@@ -416,10 +421,6 @@
           "effort": "high"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "xhigh"
-        },
-        {
           "model": "pi:google-ai-ultra/gemini-helium",
           "effort": "xhigh"
         },
@@ -428,7 +429,7 @@
           "effort": "xhigh"
         }
       ],
-      "why": "기능·안정성·보안의 차단성 버그 중심 Astra xhigh 교차 검수(@NewOrbit94 패턴: Neon 리뷰의 세부 누락 보완, 차단성 버그 없으면 즉시 PASS)"
+      "why": "기능·안정성·보안의 차단성 버그 중심 Astra xhigh 교차 검수(@NewOrbit94 패턴: Neon 리뷰의 세부 누락 보완, 차단성 버그 없으면 즉시 PASS; 소진 시 Opus 5.6 xhigh 1순위 fallback)"
     },
     "light-review": {
       "command": [
@@ -443,27 +444,23 @@
       "readOnly": true,
       "fallbacks": [
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "high"
+          "model": "claude-opus-5-6",
+          "effort": "low"
         },
         {
           "model": "gpt-6.3-astra",
           "effort": "medium"
         },
         {
-          "model": "gpt-6.2-sol",
-          "effort": "high"
-        },
-        {
           "model": "pi:google-ai-ultra/gemini-4-neon",
           "effort": "medium"
         },
         {
-          "model": "claude-opus-5-6",
-          "effort": "medium"
+          "model": "gpt-6.2-sol",
+          "effort": "high"
         }
       ],
-      "why": "체크리스트 기반 성능·번들 보조 리뷰(Gemini Helium xhigh, 출력 토큰 40%+ 절감·읽기 전용 도구 제한 유지; 소진 시 규칙 준수 강점의 Sonnet 5.6 1순위 fallback, 본체 적대적 리뷰는 deep-review 사용)"
+      "why": "체크리스트·성능 지표가 명확한 성능·번들 보조 리뷰(Gemini Helium xhigh, 출력 토큰 40%+ 절감·읽기 전용 도구 제한 유지; 소진 시 간단한 목표 명확 점검에 효율적인 Opus 5.6 low 1순위 fallback, 본체 적대적 리뷰는 deep-review 사용)"
     },
     "investigate": {
       "command": [
@@ -476,7 +473,7 @@
       "fallbacks": [
         {
           "model": "claude-opus-5-6",
-          "effort": "high"
+          "effort": "xhigh"
         },
         {
           "model": "pi:google-ai-ultra/gemini-4-neon",
@@ -487,7 +484,7 @@
           "effort": "high"
         },
         {
-          "model": "claude-sonnet-5-6",
+          "model": "claude-fable-5-2",
           "effort": "high"
         },
         {
@@ -499,15 +496,11 @@
           "effort": "xhigh"
         },
         {
-          "model": "claude-fable-5-2",
-          "effort": "high"
-        },
-        {
           "model": "gpt-6.2-sol",
           "effort": "xhigh"
         }
       ],
-      "why": "원인 불명 버그의 심층 추적·자율 디버깅·다중 파일 근본 원인 분석(Codex 쿼터 분리·추정 대신 코드/재현 근거 필수, 소진·환각 의심 시 Opus 5.6 1순위 fallback; 소규모 스택트레이스 분류는 triage-fast 사용)"
+      "why": "원인 불명 버그의 심층 추적·자율 디버깅·다중 파일 근본 원인 분석(Codex 쿼터 분리·추정 대신 코드/재현 근거 필수, 소진·환각 의심 시 Opus 5.6 xhigh 1순위 fallback; 소규모 스택트레이스 분류는 triage-fast 사용)"
     },
     "triage-fast": {
       "command": [
@@ -523,8 +516,8 @@
           "effort": "xhigh"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "medium"
+          "model": "claude-opus-5-6",
+          "effort": "low"
         },
         {
           "model": "gpt-6.3-astra",
@@ -539,15 +532,11 @@
           "effort": "high"
         },
         {
-          "model": "claude-opus-5-6",
-          "effort": "high"
-        },
-        {
           "model": "gpt-6.2-sol",
           "effort": "high"
         }
       ],
-      "why": "스택트레이스·에러 로그가 주어진 소규모 이슈 묶음의 병렬 파일 대조 및 소유 파일 분리(Gemini Helium xhigh, 반복 읽기 -54%·속도 2배; 원인 불명 심층 추적은 investigate 사용)"
+      "why": "스택트레이스·에러 로그가 주어진 소규모 이슈 묶음의 병렬 파일 대조 및 소유 파일 분리(Gemini Helium xhigh, 반복 읽기 -54%·속도 2배, 소진 시 Opus 5.6 low 우선 전환; 원인 불명 심층 추적은 investigate 사용)"
     },
     "browser-qa": {
       "command": [
@@ -571,8 +560,8 @@
           "effort": "medium"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "medium"
+          "model": "claude-opus-5-6",
+          "effort": "low"
         },
         {
           "model": "gpt-6.3-astra",
@@ -583,15 +572,11 @@
           "effort": "medium"
         },
         {
-          "model": "claude-opus-5-6",
-          "effort": "medium"
-        },
-        {
           "model": "claude-haiku-5-5",
           "effort": "high"
         }
       ],
-      "why": "반복 브라우저·화면·실행 QA와 멀티모달 검증(1M 컨텍스트·출력 토큰 40%+ 절감·허위 주장 절반 감소, Pi 소진 시 Antigravity Helium → Neon Medium 순 전환)"
+      "why": "반복 브라우저·화면·실행 QA와 멀티모달 검증(1M 컨텍스트·출력 토큰 40%+ 절감·허위 주장 절반 감소, Pi 소진 시 Antigravity Helium → Neon Medium → Opus 5.6 low 순 전환)"
     },
     "design-review": {
       "command": [
@@ -604,7 +589,7 @@
       "fallbacks": [
         {
           "model": "claude-opus-5-6",
-          "effort": "high"
+          "effort": "xhigh"
         },
         {
           "model": "claude-fable-5-2",
@@ -616,10 +601,6 @@
         },
         {
           "model": "agy:gemini-4-neon",
-          "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
           "effort": "high"
         },
         {
@@ -635,7 +616,7 @@
           "effort": "xhigh"
         }
       ],
-      "why": "네이티브 영상·모션·오디오 직접 인지로 프레임 잘림·속도·인터랙션 완성도를 수치 판정하며 Neon 구현·Helium QA와 이종 모델 교차(소진 시 공간·비전 추론이 급상승한 Opus 5.6 1순위 fallback)"
+      "why": "네이티브 영상·모션·오디오 직접 인지로 프레임 잘림·속도·인터랙션 완성도를 수치 판정하며 Neon 구현·Helium QA와 이종 모델 교차(소진 시 공간·비전 추론이 급상승한 Opus 5.6 xhigh 1순위 fallback)"
     },
     "pixel-art": {
       "command": [
@@ -643,13 +624,9 @@
         "--model",
         "claude-opus-5-6",
         "--effort",
-        "high"
+        "xhigh"
       ],
       "fallbacks": [
-        {
-          "model": "claude-sonnet-5-6",
-          "effort": "high"
-        },
         {
           "model": "claude-fable-5-2",
           "effort": "high"
@@ -679,24 +656,20 @@
           "effort": "high"
         }
       ],
-      "why": "Aseprite 등 픽셀 아트 제작 및 프로젝트 아트 디렉션 준수(Opus 5.6 비전·공간 추론 대폭 향상)"
+      "why": "Aseprite 등 픽셀 아트 제작 및 프로젝트 아트 디렉션 준수(Opus 5.6 xhigh 비전·공간 추론 대폭 향상)"
     },
     "report": {
       "command": [
         "claude",
         "--model",
-        "claude-sonnet-5-6",
+        "claude-opus-5-6",
         "--effort",
-        "medium"
+        "low"
       ],
       "fallbacks": [
         {
-          "model": "claude-opus-5-6",
-          "effort": "medium"
-        },
-        {
           "model": "claude-fable-5-2",
-          "effort": "medium"
+          "effort": "low"
         },
         {
           "model": "claude-haiku-5-5",
@@ -733,7 +706,7 @@
           "note": "Claude Artifact 미지원 · 마크다운 보고"
         }
       ],
-      "why": "여러 role의 결과와 스크린샷·영상 증거를 모아 읽기 쉬운 작업 보고서를 Claude 아티팩트로 게시(Artifact 도구 때문에 claude 하네스 고정; Sonnet 5.6은 기술 문서·보고서 명료도 1위이자 AA 59로 Opus 5.5 대비 품질 상향 + 단가·한도 절반)"
+      "why": "여러 role의 결과와 스크린샷·영상 증거를 정해진 포맷으로 모아 Claude 아티팩트 작업 보고서 게시(Artifact 도구 때문에 claude 하네스 고정; 형식이 명확한 간단한 보고서 작업은 medium과 품질 차이가 거의 없는 Opus 5.6 low로 처리)"
     },
     "crawl": {
       "command": [
@@ -757,7 +730,7 @@
           "effort": "low"
         },
         {
-          "model": "claude-sonnet-5-6",
+          "model": "claude-opus-5-6",
           "effort": "low"
         },
         {
@@ -793,7 +766,7 @@
           "effort": "low"
         },
         {
-          "model": "claude-sonnet-5-6",
+          "model": "claude-opus-5-6",
           "effort": "low"
         },
         {
@@ -841,10 +814,6 @@
           "effort": "xhigh"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "xhigh"
-        },
-        {
           "model": "pi:google-ai-ultra/gemini-helium",
           "effort": "xhigh"
         },
@@ -857,51 +826,7 @@
           "effort": "xhigh"
         }
       ],
-      "why": "여러 배치의 선별 자료를 1M 컨텍스트로 누적해 교차 검증·추론하고 사용자에게 의미 있는 결론으로 종합(Pi 소진 시 Antigravity Neon → Opus 5.6 순 전환)"
-    },
-    "team-lead": {
-      "command": [
-        "claude",
-        "--model",
-        "claude-fable-5-2",
-        "--effort",
-        "high"
-      ],
-      "fallbacks": [
-        {
-          "model": "pi:google-ai-ultra/gemini-4-neon",
-          "effort": "high"
-        },
-        {
-          "model": "agy:gemini-4-neon",
-          "effort": "high"
-        },
-        {
-          "model": "claude-opus-5-6",
-          "effort": "high"
-        },
-        {
-          "model": "gpt-6.3-astra",
-          "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
-          "effort": "xhigh"
-        },
-        {
-          "model": "pi:google-ai-ultra/gemini-helium",
-          "effort": "xhigh"
-        },
-        {
-          "model": "agy:gemini-helium",
-          "effort": "xhigh"
-        },
-        {
-          "model": "gpt-6.2-sol",
-          "effort": "xhigh"
-        }
-      ],
-      "why": "범용 작업 팀 리드·계획 분해·트레이드오프 판단·멀티에이전트 조율(Anthropic 공식 대규모 에이전트 오케스트레이션 권장 유지, Opus 5.6의 서브에이전트 관리·독단 결정 약점 회피; 한도 소진 시 Neon 우선 전환)"
+      "why": "여러 배치의 선별 자료를 1M 컨텍스트로 누적해 교차 검증·추론하고 사용자에게 의미 있는 결론으로 종합(Pi 소진 시 Antigravity Neon → Opus 5.6 xhigh 순 전환)"
     },
     "ideate-optimize": {
       "command": [
@@ -918,7 +843,7 @@
         },
         {
           "model": "claude-opus-5-6",
-          "effort": "high"
+          "effort": "xhigh"
         },
         {
           "model": "claude-fable-5-2",
@@ -926,10 +851,6 @@
         },
         {
           "model": "gpt-6.3-astra",
-          "effort": "high"
-        },
-        {
-          "model": "claude-sonnet-5-6",
           "effort": "high"
         },
         {
@@ -941,7 +862,7 @@
           "effort": "xhigh"
         }
       ],
-      "why": "구조·성능·UX 최적화, 대안 아이디어 탐색, 블로트 제거 및 Astra·Opus 5.6 구현물과의 이종 모델 교차 검토(Pi 소진 시 Antigravity Neon → Opus 5.6 순 전환)"
+      "why": "구조·성능·UX 최적화, 대안 아이디어 탐색, 블로트 제거 및 Opus 5.6·Astra 구현물의 계획 검토·과적합(overfitting) 방지(Pi 소진 시 Antigravity Neon → Opus 5.6 xhigh 순 전환)"
     },
     "research": {
       "command": [
@@ -957,8 +878,8 @@
           "effort": "xhigh"
         },
         {
-          "model": "claude-sonnet-5-6",
-          "effort": "high"
+          "model": "claude-opus-5-6",
+          "effort": "xhigh"
         },
         {
           "model": "pi:google-ai-ultra/gemini-4-neon",
@@ -971,21 +892,17 @@
         {
           "model": "gpt-6.3-astra",
           "effort": "high"
-        },
-        {
-          "model": "claude-opus-5-6",
-          "effort": "high"
         }
       ],
-      "why": "공식 문서·API·라이브러리·외부 사례 및 코드베이스 사전 조사·근거 정리(1M 컨텍스트·반복 읽기 -54%·허위 주장 절반 감소·2배 속도, Neon 쿼터를 리뷰·최적화에 보존)"
+      "why": "공식 문서·API·라이브러리·외부 사례 및 코드베이스 사전 조사·근거 정리(1M 컨텍스트·반복 읽기 -54%·허위 주장 절반 감소·2배 속도, 소진 시 환각 감소·심층 추론 강점의 Opus 5.6 xhigh 우선 전환)"
     },
     "non-coding": {
       "command": [
         "claude",
         "--model",
-        "claude-sonnet-5-6",
+        "claude-opus-5-6",
         "--effort",
-        "high"
+        "low"
       ],
       "fallbacks": [
         {
@@ -995,10 +912,6 @@
         {
           "model": "agy:gemini-helium",
           "effort": "xhigh"
-        },
-        {
-          "model": "claude-opus-5-6",
-          "effort": "high"
         },
         {
           "model": "pi:google-ai-ultra/gemini-4-neon",
@@ -1013,7 +926,39 @@
           "effort": "high"
         }
       ],
-      "why": "문서화(README·ADR·스펙·가이드), PR·릴리즈 노트·커뮤니케이션 초안 등 비코딩 산출물 작성(Sonnet 5.6의 기술 글쓰기 명료도 1위·AA 59·Opus 대비 절반 단가, 선택 역할이라 한도 부담이 적으며 소진 시 Gemini Helium xhigh 1순위 fallback)"
+      "why": "문서화(README·ADR·스펙·가이드), PR·릴리즈 노트·커뮤니케이션 초안 등 비코딩 산출물 작성(범위·근거가 주어진 정형 비코딩 작업은 medium과 품질 차이가 거의 없는 Opus 5.6 low 주력, 소진 시 Gemini Helium xhigh 1순위 fallback)"
+    },
+    "looper": {
+      "command": [
+        "pi",
+        "--model",
+        "gemini-4-neon",
+        "--thinking",
+        "high"
+      ],
+      "fallbacks": [
+        {
+          "model": "agy:gemini-4-neon",
+          "effort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        {
+          "model": "claude-opus-5-6",
+          "effort": "low"
+        },
+        {
+          "model": "pi:google-ai-ultra/gemini-helium",
+          "effort": "xhigh"
+        },
+        {
+          "model": "agy:gemini-helium",
+          "effort": "xhigh"
+        }
+      ],
+      "why": "팀 리드(핸즈온 루퍼)·메타 시스템 최적화(PO의 슬라이스 분배와 분리된 상위 시스템·프로세스 개선; Pi 소진 시 Antigravity Neon → Astra 6.3 → Opus 5.6 low → Helium 순 전환)"
     }
   }
 }

@@ -41,7 +41,7 @@
   leading `=` as a command path, and a failed expansion aborts the rest of the
   command line. Leave operators inside `[[ ]]` unquoted.
 
-<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=1aec7bed015d1956 -->
+<!-- skillshare:extra src="../.skillshare/extras/agent-guide/AGENTS.md" sha256=4135a6b3999dfa93 -->
 # Personal Agent Guide
 
 ## Communication
@@ -101,12 +101,14 @@
   list, and `GLOSSARY.md` or `docs/solutions/` if the repo has them. Do not
   look for them when absent.
 - Diagnose from current local truth (the checkout, generated types, live logs
-  and tests) and fix the root cause. When docs and code conflict, follow the
-  code and note the drift.
-- Find the authoritative owner, contract, or invariant and reuse or strengthen
-  it; derive from it instead of adding a second representation to reconcile.
-  Make the narrowest change that fits. Add an abstraction, dependency,
-  fallback, or shim only for a current requirement the owner cannot meet.
+  and tests) and fix the root cause. Fix minor reversible errors forward rather
+  than reverting and rebuilding whole units, while keeping data-loss protection.
+  When docs and code conflict, follow the code and note the drift.
+- Keep code DRY: find the authoritative owner, contract, helper, or invariant
+  and reuse or strengthen it instead of duplicating logic or adding a second
+  representation. Make the narrowest change that fits; add an abstraction,
+  dependency, fallback, or shim only for a current requirement the owner cannot
+  meet.
 - If a change depends on an invariant that no type, assertion, or test
   enforces, enforce it in the strongest of those the project already uses, or
   report it when that falls outside the request.
@@ -115,9 +117,13 @@
   project's existing generators and pin the failing input as a fixed case;
   otherwise write one regression test. Confirm the test fails without the fix.
   Propose a new test framework; do not add one unasked.
-- Encode a repeated correction in an existing check (lint, type, test), not in
-  another instruction or memory. Propose the check when it falls outside the
-  request.
+- Eliminate recurring slow paths and repeated corrections permanently in an
+  existing check, script, type, or lint rather than adding another instruction
+  or memory; propose the check when outside scope. For workflow, tooling, or
+  team-system improvements, measure before/after (`hj-team meta-sweep` /
+  `meta-audit` or the same timed workload) and log `keep`/`revert` in
+  `hj-team meta-ledger` so later sessions inherit verified baselines (use the
+  `looper` skill for continuous bottleneck loops or daily sweeps).
 - Delete code when the request is to simplify or when your change makes it
   dead; otherwise report the candidate. First show that nothing references it,
   including string and dynamic references (config, Nix, scripts, CI,
@@ -134,8 +140,9 @@
 - A model named in the request wins; otherwise use the runtime's configured
   subagent model at the lowest reasoning level that fits the job.
 - Give a subagent the objective, scope, owned paths, and acceptance checks.
-  Keep each delegated turn to one unit that ends in a report, and review the
-  report against the goal before relaying it.
+  Keep each delegated turn to one unit with quiet handoffs (actionable deltas
+  only, no pure ACK chatter) ending in a report, and review the report against
+  the goal before relaying it.
 
 ## Verification
 

@@ -60,7 +60,7 @@
     "/Users/hj/dot/nix-dots/files/workspace/.config/pi/extensions/minimal-prompt.js",
     "/Users/hj/dot/nix-dots/files/workspace/.config/pi/extensions/astra-persistent.js"
   ],
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.12.0",
   "theme": "dark",
   "skills": [
     "-/Users/hj/.agents/skills/claude-api/SKILL.md",

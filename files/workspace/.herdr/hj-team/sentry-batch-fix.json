@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "sentry-batch-fix",
-  "version": 5,
+  "version": 7,
   "name": "Sentry · 소규모 티켓 병렬 일괄 처리",
-  "description": "에러 로그나 독립적인 소규모 버그 티켓 여러 건을 워크트리별로 병렬 수정하고 1:1 전담 리뷰로 일괄 검증할 때. 기본: 트리아지(triage-fast), 수정·리뷰 1:1 짝(fixer ↔ reviewer, 1~N 동반 스케일링). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
+  "description": "에러 로그나 독립적인 소규모 버그 티켓 여러 건을 워크트리별로 병렬 수정하고 1:1 전담 리뷰로 일괄 검증할 때. 기본: 트리아지(triage-fast), 수정·리뷰 1:1 짝(fixer ↔ reviewer, 1~N). 선택: 수정 전략 조언(plan), 시스템 루퍼(looper), 작업 보고서(report).",
   "roles": [
     {
       "id": "triage",
@@ -41,7 +41,7 @@
         "수정 파일 린트와 대상 단위 테스트가 통과했다",
         "전담 1:1 리뷰어(reviewer)의 PASS를 받았다"
       ],
-      "instructions": "할당된 슬라이스의 티켓만 자기 워크트리와 소유 파일 범위 안에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 다른 묶음 소유 파일이 필요하면 고치지 말고 triage와 parent에 알린다. 완료하면 `hj-team ready S<n> \"<요약 및 검증 결과>\" --no-preview --run <runId>`를 실행해 같은 번호의 1:1 전담 리뷰어에게 diff를 자동으로 전달한다. FAIL 지적을 받으면 수정 후 다시 `hj-team ready`로 재검토를 받는다. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다. 오류를 삼키는 대신 최초의 잘못된 상태를 고치고 동일 입력의 수정 전후 결과를 남긴다.",
+      "instructions": "할당된 슬라이스의 티켓만 자기 워크트리와 소유 파일 범위 안에서 최소 수정으로 해결하고 회귀 테스트와 린트를 실행한다. 다른 묶음 소유 파일이 필요하면 고치지 말고 triage와 parent에 알린다. 완료하면 `hj-team ready S<n> \"<요약 및 검증 결과>\" --no-preview --run <runId>`를 실행해 같은 번호의 1:1 전담 리뷰어에게 diff를 자동으로 전달한다. FAIL 지적을 받으면 수정 후 다시 `hj-team ready`로 재검토를 받는다. 오류를 삼키는 대신 최초의 잘못된 상태를 고치고 동일 입력의 수정 전후 결과를 남긴다.",
       "route": "implement-small",
       "tools": [
         "@project-checks"
@@ -66,7 +66,7 @@
         "짝 fixer의 수정이 원래 에러를 잡되 다른 정상 오류를 삼키지 않음을 확인했다",
         "짝 fixer에 PASS 또는 FAIL 판정을 보냈다"
       ],
-      "instructions": "같은 번호의 1:1 짝 fixer가 `hj-team ready`로 보낸 슬라이스 diff만 읽기 전용으로 검토한다. 과도한 예외 삼킴, 상태 불일치, 불필요한 리팩터링을 file:line으로 짚어 `hj-team send <짝 fixer> \"<판정 + 근거>\" --run <runId> --slice S<n> --verdict pass|fail`로 회신한다. 실제 실패·계약 위반·필수 검증 누락만 차단한다. 기존 검사로 잡히는 동작에 새 테스트를 요구하지 않는다. PASS는 근거 한 줄, FAIL은 중요도순 위치·재현·영향만, 긴 증거는 경로로 보낸다.",
+      "instructions": "같은 번호의 1:1 짝 fixer가 `hj-team ready`로 보낸 슬라이스 diff만 읽기 전용으로 검토한다. 과도한 예외 삼킴, 상태 불일치, 불필요한 리팩터링을 file:line으로 짚어 `hj-team send <짝 fixer> \"<판정 + 근거>\" --run <runId> --slice S<n> --verdict pass|fail`로 회신한다.",
       "freshContext": true,
       "tools": [
         "변경 파일·헝크부터, 재검토는 이전 지적과 새 변경부터.",
@@ -118,6 +118,33 @@
         "Claude Code Artifact 도구 (첫 호출은 `action: quickstart`, 페이지 작성 전 `artifact-design` 스킬)",
         "hj-team status <runId> (역할별 result와 artifact 경로 확인)"
       ]
+    },
+    {
+      "id": "looper",
+      "title": "팀 리드(루퍼) · 시스템 병목 최적화",
+      "route": "looper",
+      "default": false,
+      "readOnly": false,
+      "verify": false,
+      "skills": [
+        "looper"
+      ],
+      "tools": [
+        "@project-checks"
+      ],
+      "talksTo": [
+        "triage",
+        "fixer",
+        "reviewer",
+        "advisor",
+        "reporter"
+      ],
+      "checkpoints": [
+        "측정된 가장 큰 병목(재작업·느린 검사·충돌·반복 결함)을 직접 고치고 동일 조건 전후 수치를 검증했다",
+        "재발 방지 장치를 lint·검사·스크립트·타입·fact 중 하나로 고정하고 SIM 원장(meta-ledger)에 keep/revert를 기록했다"
+      ],
+      "instructions": "팀 리드(루퍼). `looper` 스킬 절차에 따라 격리 워크트리에서 측정된 #1 병목을 직접 고치고 재발 방지 장치와 SIM 원장을 갱신하며, 웨이브 경계마다 메타 점검 결과를 PO에 보낸다.",
+      "worktree": true
     }
   ]
 }

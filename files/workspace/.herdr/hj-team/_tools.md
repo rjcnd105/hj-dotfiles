@@ -13,10 +13,11 @@
 - Bitbucket PR 생성·조회는 브라우저나 Bitbucket API를 직접 치지 말고 `simple-pr` CLI를 사용한다(GitHub는 `gh`).
 
 ## 3. 팀 협업 (`hj-team`, `hc`, `hj-team` MCP)
-- **무인터럽트 진행 보고(기본)**: 단순 상태·진행 보고는 PTY를 깨우지 않는 `hj-team report "<summary>" --slice <S#> --run <runId>`(또는 MCP `team_report`)를 사용한다.
-- **상태 조회**: `events.jsonl`을 직접 파싱하지 말고 O(1) 보드 `hj-team board <runId> --json`(또는 MCP `team_board`)·`hj-team inbox --run <runId>`를 사용한다.
+- **무인터럽트 진행 보고(Quiet work 기본)**: 단순 상태·진행 보고는 PTY를 깨우지 않는 `hj-team report "<summary>" --slice <S#> --run <runId>`(또는 MCP `team_report`)를 사용한다. 순수 ACK·감사 메시지는 보내지 않고 차단·속도 향상에 직접 필요한 델타만 전달한다.
+- **상태·지표 조회**: `events.jsonl`을 직접 파싱하지 말고 O(1) 보드 `hj-team board <runId> --json`(또는 MCP `team_board`)·`hj-team inbox --run <runId>`·`hj-team meta-audit <runId> --json`·`hj-team meta-sweep --json`(MCP `team_meta_audit`)을 사용한다.
 - **공유 자원/파일 예약(충돌 방지)**: 공용 Cargo 빌드·테스트나 파일 편집 전에는 `hj-team lease acquire cargo:workspace --kind resource --ttl 180 --run <runId>`(또는 MCP `team_lease`)로 예약하고 끝나면 `lease release`한다.
 - **행동이 필요한 메시지/판정**: `hj-team send <role|parent> "<summary>" --kind <handoff|result|review|blocked|ask>`(또는 MCP `team_send`)를 사용한다. 다른 터미널 출력 확인은 `hc ls` 후 `hc read <addr>`를 사용한다.
+- **시스템 개선 원장(SIM ledger)**: 병목·프로세스·검사 개선은 동일 작업 전후 수치를 확인한 뒤 `hj-team meta-ledger add|resolve`로 `keep`/`revert`를 기록해 다음 세션이 재시도나 회귀를 반복하지 않게 한다.
 
 ## 4. 기존 프로젝트 메모리 · 시행착오 재사용
 - **현재 런 사실·제약·waiver 조회**: `hj-team board <runId> --json`(또는 MCP `team_board`)의 `facts`/`waivers`와 프로젝트 `docs/agent-presets/<preset>/` 오버레이를 먼저 확인한다.

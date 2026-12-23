@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bugfix-triage",
-  "version": 5,
+  "version": 6,
   "name": "Bugfix Triage",
   "description": "원인 불명 버그나 Sentry 이슈를 추적하고 최소 수정과 독립 회귀 검증으로 끝낼 때. 기본: 원인 조사(investigate), 수정 개발(implement-small), 회귀 검증(browser-qa). 선택: 수정 전략 조언(plan), 작업 보고서(report).",
   "roles": [
@@ -34,7 +34,7 @@
       "checkpoints": [
         "Run the smallest regression check that fails before and passes after the fix."
       ],
-      "instructions": "Apply the narrowest root-cause fix for each assigned slice and run the regression check before marking it ready. 기존 검사부터 실행한다. 놓치는 공개 동작만 최소 사례로 보강하고 중복·내부 구현 고정 테스트는 만들지 않는다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
+      "instructions": "Apply the narrowest root-cause fix for each assigned slice and run the regression check before marking it ready.",
       "after": [
         "investigator"
       ],

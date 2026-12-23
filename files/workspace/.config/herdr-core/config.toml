@@ -1,1 +1,2 @@
+history_mb = 10
 shell = ["/etc/profiles/per-user/hj/bin/fish", "--login"]

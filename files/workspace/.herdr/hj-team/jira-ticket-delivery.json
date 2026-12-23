@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "jira-ticket-delivery",
-  "version": 11,
+  "version": 13,
   "name": "티켓 개발 · 브라우저 QA · 적대적 리뷰",
-  "description": "이슈 티켓과 디자인·기획 링크를 받아 API 연동과 화면 구현을 브라우저 QA와 적대적 리뷰까지 한 번에 끝낼 때. 기본: 개발(implement, 영역별 1~N), Web QA(browser-qa)·적대적 리뷰(deep-review)는 모든 개발 슬라이스를 공용 검토. 선택: 기획 분석(plan), 작업 보고서(report).",
+  "description": "이슈 티켓과 디자인·기획 링크를 받아 API 연동과 화면 구현을 브라우저 QA와 적대적 리뷰까지 한 번에 끝낼 때. 기본: 개발(implement, 1~N), Web QA(browser-qa), 적대적 리뷰(deep-review). 선택: 기획 분석(plan), 성능 리뷰어(light-review), 시스템 루퍼(looper), 작업 보고서(report).",
   "roles": [
     {
       "id": "dev",
@@ -21,7 +21,7 @@
         "프로젝트의 린트와 관련 단위 테스트가 통과한다",
         "타입·라우트·스키마·API 변경 시 전체 typecheck가 통과한다"
       ],
-      "instructions": "티켓 범위의 API 연동과 화면을 작은 슬라이스 단위로 구현한다. 스펙에 없는 예외 처리, 불필요한 추상화, 자동 생성 파일 직접 수정을 피한다. 검사를 통과하면 슬라이스를 ready 처리하고, 재현되는 차단 결함은 원인부터 수정한다. 범위 밖이면 근거와 영향을 parent에 보고한다. parent가 dev를 영역별로 늘리면(dev-2…) 배정받은 소유 파일 안에서만 고친다. 같은 체크아웃을 함께 쓰므로 다른 dev 소유 파일에서 난 오류는 고치지 말고 그 dev와 parent에 알린다. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hj-team ready로 보고한다. 프로젝트 필수 검사는 유지한다. 같은 지적이 두 번 나오면 원인을 없앨 단일 소유 구조나 타입을 우선한다. 남는 기계적 규칙은 기존 lint·검사 스크립트로 옮겨 과거 오답에서 실패, 수정 후 통과를 확인한다. 범위 밖이면 근거만 PO에 넘긴다.",
+      "instructions": "티켓 범위의 API 연동과 화면을 작은 슬라이스 단위로 구현한다. 스펙에 없는 예외 처리, 불필요한 추상화, 자동 생성 파일 직접 수정을 피한다. 검사를 통과하면 슬라이스를 ready 처리하고, 재현되는 차단 결함은 원인부터 수정한다. 범위 밖이면 근거와 영향을 parent에 보고한다. parent가 dev를 영역별로 늘리면(dev-2…) 배정받은 소유 파일 안에서만 고친다. 같은 체크아웃을 함께 쓰므로 다른 dev 소유 파일에서 난 오류는 고치지 말고 그 dev와 parent에 알린다. 구현과 테스트는 `occam` 스킬을 따른다. 범위가 열려 있으면 계획을 쓰고 멈추는 대신 parent에 알리고, 완료는 hj-team ready로 보고한다.",
       "tools": [
         "simple-pr (Bitbucket PR 생성·조회)",
         "jj root 확인 후 VCS_KIND 분기",
@@ -81,7 +81,7 @@
         "모든 지적에 file:line과 재현 조건 또는 실패 시나리오가 있다",
         "과설계, 불필요한 예외, 프로젝트 규칙 위반도 지적 대상에 포함한다"
       ],
-      "instructions": "ready된 슬라이스의 diff 파일을 읽기 전용으로 검토한다. 실제 사용자 버그, 경계 조건 누락, 서버/클라이언트 경계, 인증·데이터 흐름, 회귀를 우선 찾고 같은 무게로 과한 예외 처리와 불필요한 추상화도 지적한다. 심각도순 5개 이내로 정리해 슬라이스 판정을 즉시 회신한다. 실제 실패·계약 위반·필수 검증 누락만 차단한다. 기존 검사로 잡히는 동작에 새 테스트를 요구하지 않는다. PASS는 근거 한 줄, FAIL은 중요도순 위치·재현·영향만, 긴 증거는 경로로 보낸다.",
+      "instructions": "ready된 슬라이스의 diff 파일을 읽기 전용으로 검토한다. 실제 사용자 버그, 경계 조건 누락, 서버/클라이언트 경계, 인증·데이터 흐름, 회귀를 우선 찾고 같은 무게로 과한 예외 처리와 불필요한 추상화도 지적한다. 심각도순 5개 이내로 정리해 슬라이스 판정을 즉시 회신한다.",
       "verify": true,
       "freshContext": true,
       "tools": [
@@ -159,6 +159,34 @@
         "Claude Code Artifact 도구 (첫 호출은 `action: quickstart`, 페이지 작성 전 `artifact-design` 스킬)",
         "hj-team status <runId> (역할별 result와 artifact 경로 확인)"
       ]
+    },
+    {
+      "id": "looper",
+      "title": "팀 리드(루퍼) · 시스템 병목 최적화",
+      "route": "looper",
+      "default": false,
+      "readOnly": false,
+      "verify": false,
+      "skills": [
+        "looper"
+      ],
+      "tools": [
+        "@project-checks"
+      ],
+      "talksTo": [
+        "dev",
+        "web-qa",
+        "reviewer",
+        "spec-planner",
+        "perf-reviewer",
+        "reporter"
+      ],
+      "checkpoints": [
+        "측정된 가장 큰 병목(재작업·느린 검사·충돌·반복 결함)을 직접 고치고 동일 조건 전후 수치를 검증했다",
+        "재발 방지 장치를 lint·검사·스크립트·타입·fact 중 하나로 고정하고 SIM 원장(meta-ledger)에 keep/revert를 기록했다"
+      ],
+      "instructions": "팀 리드(루퍼). `looper` 스킬 절차에 따라 격리 워크트리에서 측정된 #1 병목을 직접 고치고 재발 방지 장치와 SIM 원장을 갱신하며, 웨이브 경계마다 메타 점검 결과를 PO에 보낸다.",
+      "worktree": true
     }
   ]
 }
