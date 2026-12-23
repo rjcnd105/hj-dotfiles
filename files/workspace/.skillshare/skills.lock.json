@@ -8,8 +8,33 @@
     },
     "agent-device": {
       "source": "github.com/callstack/agent-device/skills/agent-device",
-      "commit": "48d8f5808f0a6571f29d8ab6119303d22c573198",
-      "tree_hash": "862526eef491039f09f5f75b6c6ff3c12e287fb2"
+      "commit": "d111491eace76e2497a77af81feaa65b9a3eaf95",
+      "tree_hash": "16aaa9ccef0161b3618fb16663cd6793a39373f0"
+    },
+    "animate": {
+      "source": "github.com/emilkowalski/skills/skills/animate",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "95f3a4329a661e151509400c3ea2e81c36fa7bb6"
+    },
+    "animate-expo": {
+      "source": "github.com/emilkowalski/skills/skills/animate-expo",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "eba47b961c4209b1931ae71fd0f3736ffb8047d9"
+    },
+    "animation-performance": {
+      "source": "github.com/emilkowalski/skills/skills/animation-performance",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "343ea193088e0c981a79a5d81a249d219fbe74f9"
+    },
+    "animation-vocabulary": {
+      "source": "github.com/emilkowalski/skills/skills/animation-vocabulary",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "1b823c74ed5948137caa1c0677be40788fbb3de8"
+    },
+    "apple-design": {
+      "source": "github.com/emilkowalski/skills/skills/apple-design",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "1827ebcbc388c42c40c532af39907bf4cfa70b34"
     },
     "architect": {
       "source": "github.com/backnotprop/pstack/skills/architect",
@@ -20,6 +45,16 @@
       "source": "github.com/backnotprop/pstack/skills/arena",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "b648345ae455ef39fda228d59836d34c2ec59927"
+    },
+    "ask-emil": {
+      "source": "github.com/emilkowalski/skills/skills/ask-emil",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "1603733c55d403fd22e7a4b59100da6ed85ce182"
+    },
+    "ask-sonner": {
+      "source": "github.com/emilkowalski/skills/skills/ask-sonner",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "5a235a043b374bb454584ad1f54847158cd1259d"
     },
     "automate-me": {
       "source": "github.com/backnotprop/pstack/skills/automate-me",
@@ -36,15 +71,25 @@
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "ed977cfdea6515c6fa16e9dd4247f6d4d53943a9"
     },
+    "break-ui": {
+      "source": "github.com/emilkowalski/skills/skills/break-ui",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "cffe8c4e08e602c2dc428b681c2c132db8972a8d"
+    },
     "bro": {
       "source": "github.com/backnotprop/pstack/skills/bro",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "45d1f4c1ec27d28c7b5525f72026ad1b7326b416"
     },
+    "choreograph": {
+      "source": "github.com/emilkowalski/skills/skills/choreograph",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "dcc35873eb678b22acd6406ee64f7571683ffd9f"
+    },
     "claude-api": {
       "source": "github.com/anthropics/skills/skills/claude-api",
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "tree_hash": "41fcafed54f1ea1cc72340cfc119d0b25e3e2c95"
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "tree_hash": "15c5a3c4df6b668fd15b0891b874720594b42071"
     },
     "correct": {
       "source": "github.com/backnotprop/pstack/skills/correct",
@@ -63,8 +108,13 @@
     },
     "domain-modeling": {
       "source": "github.com/mattpocock/skills/skills/engineering/domain-modeling",
-      "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
-      "tree_hash": "6e2e1a485c9806f700102f7da1a5b0fa8a851dda"
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "tree_hash": "90d03a77a5adb39531a69455cbf1f9bf7ef4fcd1"
+    },
+    "emil-design-eng": {
+      "source": "github.com/emilkowalski/skills/skills/emil-design-eng",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "47682fd05b9e27c56b19a6093bb25cefcb01b4b6"
     },
     "figma": {
       "source": "github.com/heygen-com/hyperframes/skills/figma",
@@ -75,6 +125,21 @@
       "source": "github.com/backnotprop/pstack/skills/figure-it-out",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "3fcc3c8e7dc6d98ed60982a6a734dac0dffcbf99"
+    },
+    "find-animation-opportunities": {
+      "source": "github.com/emilkowalski/skills/skills/find-animation-opportunities",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "eca6807468a5dfb6f2ced2c14b51181f9c2827f1"
+    },
+    "fix-layout-shift": {
+      "source": "github.com/emilkowalski/skills/skills/fix-layout-shift",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "3f8f0b360a4050f52d6c51c079eb919ded95552c"
+    },
+    "gestures": {
+      "source": "github.com/emilkowalski/skills/skills/gestures",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "e50d119fd38fa36c3e403450fc2b5a21046da97d"
     },
     "grill-me": {
       "source": "github.com/mattpocock/skills/skills/productivity/grill-me",
@@ -91,6 +156,11 @@
       "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
       "tree_hash": "0c1baffd5df8c711b6cb2c68948d671fbfa745fb"
     },
+    "hallmark": {
+      "source": "github.com/Nutlope/hallmark/skills/hallmark",
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "tree_hash": "ac6d58803694c4b4c31567b6e1e47dd75fce8819"
+    },
     "herdr-core": {
       "source": "https://github.com/herdrdev/herdr-core/skills/herdr-core",
       "commit": "300a455b8cfa91f8f068b49bb9d78b94d3bd4f0e",
@@ -103,18 +173,23 @@
     },
     "hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes",
-      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
-      "tree_hash": "dd12e6a5e5802cb145952478454979b1d10a7b9a"
+      "commit": "83a24aea475866f16f938505f8ffb8f4e4f829a3",
+      "tree_hash": "8a30f06ce4fb6218e9283490df1d8093fe2ba275"
     },
     "hyperframes-cli": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-cli",
-      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
-      "tree_hash": "f82c7603ed80520fd70d0f52e7bbdf24f4e148e1"
+      "commit": "83a24aea475866f16f938505f8ffb8f4e4f829a3",
+      "tree_hash": "c9d2d399bb7570e12f6471c5ecd0fa576cee183d"
     },
     "hyperframes-registry": {
       "source": "github.com/heygen-com/hyperframes/skills/hyperframes-registry",
       "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
       "tree_hash": "c01fe79b374506e4f65c20009332cf771989082c"
+    },
+    "improve-animations": {
+      "source": "github.com/emilkowalski/skills/skills/improve-animations",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "bbde4a415c7f197726e5bf860b0ee25feb097e5a"
     },
     "in-your-own-words": {
       "source": "github.com/backnotprop/pstack/skills/in-your-own-words",
@@ -131,10 +206,15 @@
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "9e5a88f12a1c5b0b1636f05b547e008a4bab52f0"
     },
+    "interrupt-ui": {
+      "source": "github.com/emilkowalski/skills/skills/interrupt-ui",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "fe5192f8d05a79c023f7734fa3395c9f6dda47be"
+    },
     "iphone-control": {
       "source": "github.com/Derrors/iphone-control/skills/iphone-control",
-      "commit": "48d5a798c95386adeec12d38d7de85bf19141a47",
-      "tree_hash": "09afbc4273441a733af77c46b8998649a13a2c52"
+      "commit": "de3067ceffc25d1ad587a6afa390f4a85cba44b5",
+      "tree_hash": "7cb54005b3d618505f734f4bea712e3baa6bc37c"
     },
     "jujutsu-suki": {
       "source": "github.com/Xerxes-2/jujutsu-suki",
@@ -155,6 +235,11 @@
       "commit": "c0c027689bde5589ec481d811768243cc598699d",
       "tree_hash": "60f8a57cd225a5e620b1236f075b68d2344ffca7"
     },
+    "learn-taste": {
+      "source": "github.com/emilkowalski/skills/skills/learn-taste",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "d8a3daaad3f0b2db4bf42efb56c193875acb37aa"
+    },
     "maintain-formal-verification-skill": {
       "source": "github.com/backnotprop/pstack/skills/maintain-formal-verification-skill",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
@@ -172,8 +257,13 @@
     },
     "media-use": {
       "source": "github.com/heygen-com/hyperframes/skills/media-use",
-      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
-      "tree_hash": "922739e98f210e1b3aff539cb522a989dd1c4d2a"
+      "commit": "83a24aea475866f16f938505f8ffb8f4e4f829a3",
+      "tree_hash": "c215ec460a0dadd32ec6277b35ae9975be994921"
+    },
+    "mobile-native": {
+      "source": "github.com/emilkowalski/skills/skills/mobile-native",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "33c100044f1d8e06012516af3261117cbe87d9d4"
     },
     "modern-react-guidance": {
       "source": "github.com/adhhamdev/modern-react-guidance",
@@ -203,6 +293,11 @@
       "source": "github.com/anthropics/skills/skills/pdf",
       "commit": "1780c5e5a552fd4d1c9d6a7b0cab26b0c2bef064",
       "tree_hash": "ff7f37394819e5fa311324f953e3c0053a12309d"
+    },
+    "pick-ui-library": {
+      "source": "github.com/emilkowalski/skills/skills/pick-ui-library",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "0d16f63c415b2be420a2b28816be99e7ed2ec04a"
     },
     "poteto-help": {
       "source": "github.com/backnotprop/pstack/skills/poteto-help",
@@ -334,6 +429,11 @@
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "933c20ab8ae81046c95912c44b9631fc3e9c7d87"
     },
+    "prototype": {
+      "source": "github.com/emilkowalski/skills/skills/prototype",
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "tree_hash": "b166e3123cbd84fcb8a4efe170cce5c19f7d7a1a"
+    },
     "recall": {
       "source": "github.com/backnotprop/pstack/skills/recall",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
@@ -351,8 +451,18 @@
     },
     "remotion-to-hyperframes": {
       "source": "github.com/heygen-com/hyperframes/skills/remotion-to-hyperframes",
-      "commit": "368cc09054650d2027cf3bfdf539c83ce23a1fa2",
-      "tree_hash": "c4b0610fbe05e487a4849ac88fbaf8c429848c10"
+      "commit": "83a24aea475866f16f938505f8ffb8f4e4f829a3",
+      "tree_hash": "ea3b2461ef1942cd7d049fe31f032793eb09f184"
+    },
+    "remove-animations": {
+      "source": "github.com/emilkowalski/skills/skills/remove-animations",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "2ec8cdc11029224cd45b9238d33dba63876425dd"
+    },
+    "review-animations": {
+      "source": "github.com/emilkowalski/skills/skills/review-animations",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "b9a496a83fd47d20e68f65106ab5fb890e1dab6c"
     },
     "setup-pstack": {
       "source": "github.com/backnotprop/pstack/skills/setup-pstack",
@@ -409,6 +519,11 @@
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "23f8582b80a61a67a906e6db77aab8934e98f18d"
     },
+    "ui-research": {
+      "source": "github.com/emilkowalski/skills/skills/ui-research",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "5075f4e42a3326773d7c147ac0fb5092351c7f80"
+    },
     "unslop": {
       "source": "github.com/backnotprop/pstack/skills/unslop",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
@@ -418,6 +533,11 @@
       "source": "github.com/backnotprop/pstack/skills/why",
       "commit": "2a5621683e2bbb274efea8b52dd69f5beef6c25f",
       "tree_hash": "6d3bb5eaeb80eb7fcc788f38da777094d63d53b6"
+    },
+    "write-swift": {
+      "source": "github.com/emilkowalski/skills/skills/write-swift",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "tree_hash": "b982960b85a97e324ad4ed905c687f4d21a933a8"
     },
     "writing-for-agents": {
       "source": "github.com/mattpocock/skills/skills/productivity/writing-for-agents",

@@ -24,6 +24,11 @@ The same `kind`, `id`, and `match` options work on `iphone_wait_for` (`state: "a
 - `iphone_tap_element` automatically shifts the tap to an uncovered part of an element when a floating bar or keyboard covers its center, and refuses to tap if the element is completely covered.
 - Before sending the tap, the daemon verifies that the target point is within bounds and that the screen context (foreground app and orientation under iOS 27 native control, and cached-tree staleness when reusing elements) has not drifted since the tree was read. If context drifted, nothing is tapped (`tapped_nothing: true`)—re-read the screen before acting.
 
+## Launching Apps (`iphone_launch_app`)
+
+- App name lookup checks exact display names first, then 32 built-in Apple system app aliases across English, Simplified Chinese, and Traditional Chinese (e.g. `Settings`/`设置`/`設定`, `Photos`/`相册`, `Messages`/`信息`), then case-insensitive substring match (ignoring hidden system services).
+- If the target app is already in the foreground (except SpringBoard), `iphone_launch_app` checks for a blocking alert and short-circuits without relaunching.
+
 ## Long Lists & iPad Split Views
 
 - **Tap an off-screen list item:** pass `scroll: "down"` (or `"up"`) and `max_scrolls` (default 8, max 15) to `iphone_tap_element`. On iOS 27 native control, off-screen rows are not listed at all until scrolled into view.

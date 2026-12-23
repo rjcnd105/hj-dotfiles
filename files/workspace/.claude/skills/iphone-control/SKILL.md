@@ -24,13 +24,14 @@ Load only the reference file relevant to the current task:
 
 | Situation | Reference |
 | --- | --- |
-| Ambiguous labels, `kind`/`id`/`match` selectors, long lists, iPad split views, `iphone_batch` | [references/navigation-and-selectors.md](references/navigation-and-selectors.md) |
-| Typing CJK/long text, iOS 27 native paste prompt, games/maps zoom & coordinate math | [references/text-and-visual.md](references/text-and-visual.md) |
-| Native iOS 27 vs WDA differences, alerts, lock screen, `iphone_app_logs`, crashes, WebView | [references/troubleshooting-and-dev.md](references/troubleshooting-and-dev.md) |
+| Ambiguous labels, `kind`/`id`/`match` selectors, app aliases, long lists, iPad split views, `iphone_batch` | [references/navigation-and-selectors.md](references/navigation-and-selectors.md) |
+| Typing CJK/long text, `secret: true`, `IPHONE_CONTROL_TYPE_KEYS`, iOS 27 native paste prompt, games/maps zoom & coordinate math | [references/text-and-visual.md](references/text-and-visual.md) |
+| Native iOS 27 vs WDA differences, HID orientation, alerts, lock screen, `iphone_app_logs`, crashes, WebView | [references/troubleshooting-and-dev.md](references/troubleshooting-and-dev.md) |
 
 ## Safety & Reliability Rules
 
 - **Confirm destructive or external actions first.** Before paying, ordering, transferring money, deleting data, sending messages/emails/posts, or modifying account/password/privacy settings, ask the user (or call `iphone_confirm` when running inside a viewer task).
+- **Mask sensitive text input.** Pass `secret: true` on `iphone_type_text` when entering passwords, OTPs, or verification codes so they are typed normally on the phone while appearing as `••••••` in AI task logs and the viewer.
 - **Never blindly retry an unchanged action.** If `then` reports the screen did not change (or repeats 2+ times), take a screenshot to check for an alert, keyboard, overlay, or wrong coordinates before acting again.
 - **Respect `delivery` on failures.** When a tool error reports `delivery: "unknown"` or `delivery: "sent"`, inspect the screen before retrying so you do not submit twice.
 - **Watch for incomplete reads.** If `iphone_list_elements` or `iphone_tap_element` warns that the accessibility walk hit the element limit or timed out (`incomplete: true`), do not assume a missing label is absent—verify with `iphone_screenshot` or narrow down after scrolling.

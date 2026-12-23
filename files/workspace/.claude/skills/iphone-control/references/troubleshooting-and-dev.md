@@ -7,7 +7,8 @@
 | Signing / WDA | Not needed (requires USB pair + Developer Mode + DDI) | Requires signed WDA + UI Automation enabled |
 | Element tree | Coarser rows (often one element per cell); off-screen rows omitted | Finer sub-nodes; off-screen rows may appear but cannot be tapped without scrolling |
 | Incomplete read | `incomplete: true` + `incomplete_reason` (`element_limit`, `timeout`, `depth_limit`, `unreadable`, `overlays_incomplete`) | Snapshot limit note in output text |
-| Text input | Pasteboard + auto *"Allow Paste"* | `/wda/keys` (falls back to HID on iOS 27+ when WDA is down; no HID fallback on iOS 17–26) |
+| Text input | Pasteboard + auto *"Allow Paste"* (or HID key typing with readback when `IPHONE_CONTROL_TYPE_KEYS` is set on a non-composing keyboard, auto-falling back to paste); `secret: true` masks task logs | `/wda/keys` (falls back to HID on iOS 27+ when WDA is down; no HID fallback on iOS 17–26); `secret: true` masks task logs |
+| HID orientation | Queries Lockdown `SpringBoardServices` first across all 4 orientations (~7 ms, no screenshot), falling back to screenshot verification only if SpringBoard does not answer | Same `SpringBoardServices`-first orientation lookup when using iOS 27+ HID fallback during WDA outages |
 
 ## Alerts, Lock Screen, and Stuck Screens
 

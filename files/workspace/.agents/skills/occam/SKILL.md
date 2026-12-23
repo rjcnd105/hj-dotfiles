@@ -43,4 +43,4 @@ Place: row or assertion in the nearest existing test > new test.
 
 ## Reply
 
-≤ 3 lines: what changed, how checked, risk left (including any harmful e left untested).
+Say what changed, how it was checked, and what risk is left (including any harmful e left untested).

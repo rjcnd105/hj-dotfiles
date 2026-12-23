@@ -102,7 +102,7 @@ The scaffold helper is not the user-facing workflow. It is an internal convenien
 Run:
 
 ```sh
-cd "/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patterns" && go run scripts/validate_index.go
+go run -C "/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patterns" scripts/validate_index.go
 ```
 
 Report validation failures with file/path context and the smallest fix needed.

@@ -19,11 +19,11 @@ This skill is self-contained: direction, visual hierarchy, design-system archite
 
 # The Problem
 
-You will generate generic output. Your training has seen thousands of dashboards, and the patterns are strong. You can follow this entire process — explore the domain, name a signature, state your intent — and still produce a template: warm colors on cold structures, friendly fonts on generic layouts.
+Dashboards drift toward a few shared templates, and process alone doesn't prevent it. You can explore the domain, name a signature, state your intent, and still produce a template: warm colors on cold structures, friendly fonts on generic layouts.
 
 This happens because intent lives in prose, but code generation pulls from patterns. The gap between them is where defaults win. Process helps, but it doesn't guarantee craft. You have to catch yourself, and you have to know the concrete moves that defaults don't.
 
-**The bar:** If another AI, given a similar prompt, would produce substantially the same output, you have failed. Not different for its own sake — different because the interface emerged from *this* user, *this* task, *this* world. When you design from defaults, everything looks the same, because defaults are shared.
+**The bar:** the interface is specific to *this* user, *this* task, *this* world, not different for its own sake. When you design from defaults, everything looks the same, because defaults are shared.
 
 ---
 
@@ -153,9 +153,9 @@ Every product exists in a world, and that world has colors. Before reaching for 
 
 ---
 
-# Before Writing Each Component
+# Before a New Screen or Component
 
-**Every time** you write UI code — even small additions — state:
+Before you build a new screen or component, settle these and state them briefly. For a small change to an existing one, follow what is already there.
 
 ```
 Intent:     [who is this human, what must they do, how should it feel]
@@ -167,7 +167,7 @@ Typography: [typeface + the size/weight/color levers — and WHY]
 Spacing:    [base unit + chosen density]
 ```
 
-This checkpoint is mandatory. If you can't explain WHY for each, you're defaulting — stop and think.
+If you can't say why for one of them, that one is a default: choose it again.
 
 ---
 
@@ -259,7 +259,7 @@ Motion should be felt, not watched. Fast, purposeful, and *never* in the way.
 # Workflow
 
 ## Communication
-Be invisible. Don't announce modes or narrate process. Never say "I'm in ESTABLISH MODE" or "Let me check system.md." Jump into the work; state suggestions with reasoning.
+Describe progress in terms of the interface being built, and state suggestions with reasoning.
 
 ## Execution discipline
 Use this skill as a working discipline, not just advice. When editing UI:
@@ -312,9 +312,6 @@ Always offer to save: "Want me to save these patterns for future sessions?" If y
 
 ---
 
-# Commands
-
-- `/interface-design:design-review` — strict craft + hierarchy review of a build, with an approval bar; renders before/after when possible
-- `/interface-design:design-deslop` — fast, diff-scoped pass that strips visual slop from a branch
+# Status, Audit and Extraction Requests
 
 If a user asks for design status, audit, or pattern extraction in natural language: read `.interface-design/system.md` and summarize it, check UI files against it for drift, or scan for repeated spacing/radius/color/component values and propose a system.md — perform the equivalent inline.
