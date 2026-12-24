@@ -10,7 +10,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "node \"$HOME/.hindsight/coding-agents/dist/antigravity-stop-hook.js\"",
+        "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" antigravity stop",
         "timeout": 30
       }
     ]

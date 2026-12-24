@@ -872,6 +872,8 @@ function pathsFor(bankId, canonicalHarness, sessionId) {
     bankIndexFile: join(root, "banks", `${bankKey}.index.json`),
     syncLock: join(root, "locks", `sync-${bankKey}.lock`),
     liveLock: join(root, "locks", `live-${bankKey}.lock`),
+    stopLock: join(root, "locks", `stop-${bankKey}.lock`),
+    stopQueueDir: join(root, "retain-queue", bankKey),
     sessionStateFile: join(root, "sessions", `${sessionKey}.json`),
     refinedFile: join(root, "sessions", `${sessionKey}.refined.json`),
     jobsDir: join(root, "jobs"),
@@ -1026,6 +1028,165 @@ function maybeSpawnSemanticAugment(canonicalHarness, cwd, bankId, p, prompt, bas
   } catch {}
   spawnDetachedWorker("--worker-semantic", jobFile);
   return true;
+}
+
+function listPendingStopJobs(stopQueueDir) {
+  try {
+    return readdirSync(stopQueueDir)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+async function runWorkerStop(bankKey) {
+  const root = cacheRootDir();
+  const stopQueueDir = join(root, "retain-queue", bankKey);
+  const stopLock = join(root, "locks", `stop-${bankKey}.lock`);
+  const bankIndexFile = join(root, "banks", `${bankKey}.index.json`);
+  const syncLock = join(root, "locks", `sync-${bankKey}.lock`);
+  let lastJobMeta = null;
+  let drainedCount = 0;
+
+  // Outer loop guarantees zero lost wakeups across lock release boundary.
+  for (;;) {
+    try {
+      try {
+        writeFileSync(
+          join(stopLock, "owner.json"),
+          JSON.stringify({ pid: process.pid, ts: Date.now() }),
+          { mode: 0o600 }
+        );
+      } catch {}
+
+      for (;;) {
+        const files = listPendingStopJobs(stopQueueDir);
+        if (!files.length) break;
+        const src = join(stopQueueDir, files[0]);
+        const claimed = `${src}.run.${process.pid}.${randomBytes(2).toString("hex")}`;
+        try {
+          renameSync(src, claimed);
+        } catch {
+          continue;
+        }
+        const job = readJsonSafe(claimed);
+        try {
+          rmSync(claimed, { force: true });
+        } catch {}
+        if (!job || !job.rawStdin || !job.canonicalHarness) continue;
+
+        // Refresh lock heartbeat before each serialized retain
+        try {
+          writeFileSync(
+            join(stopLock, "owner.json"),
+            JSON.stringify({ pid: process.pid, ts: Date.now() }),
+            { mode: 0o600 }
+          );
+        } catch {}
+
+        const t0 = Date.now();
+        const code = proxyOfficialHook(job.canonicalHarness, "stop", job.rawStdin);
+        diag(job.canonicalHarness, "stop_async_drained", {
+          bank: job.bankId,
+          session: job.sessionId,
+          ms: Date.now() - t0,
+          code,
+        });
+        drainedCount++;
+        lastJobMeta = job;
+      }
+    } finally {
+      releaseLock(stopLock);
+    }
+
+    // Re-check queue after releasing lock to eliminate enqueue/release race!
+    if (listPendingStopJobs(stopQueueDir).length > 0 && acquireLock(stopLock, 120000)) {
+      continue;
+    }
+    break;
+  }
+
+  // Rate-limited lightweight SQL index refresh after retain drain (at most once per 30s per bank)
+  if (
+    drainedCount > 0 &&
+    lastJobMeta &&
+    process.env.HINDSIGHT_SKIP_POST_RETAIN_SYNC !== "1"
+  ) {
+    const existing = readJsonSafe(bankIndexFile);
+    const minRefreshIntervalMs = envNum("HINDSIGHT_POST_RETAIN_SYNC_MIN_MS", 30000);
+    const age = existing && typeof existing.fetchedAt === "number" ? Date.now() - existing.fetchedAt : Infinity;
+    if (age >= minRefreshIntervalMs && acquireLock(syncLock, 20000)) {
+      try {
+        const { cfg, bankId } = resolveConfigAndBank(lastJobMeta.canonicalHarness, lastJobMeta.cwd);
+        if (!cfg.disabled && bankId) {
+          const { index, ms } = await fetchBankIndexFromServer(cfg, bankId, 4500);
+          writeFileAtomic(bankIndexFile, JSON.stringify(index));
+          diag(lastJobMeta.canonicalHarness, "bank_index_post_retain_sync", {
+            bank: bankId,
+            ms,
+            items: index.items.length,
+          });
+        }
+      } catch {
+      } finally {
+        releaseLock(syncLock);
+      }
+    }
+  }
+}
+
+function handleStop(canonicalHarness, rawStdin, ev) {
+  let cwd;
+  let sessionId;
+  let transcriptPath;
+  if (canonicalHarness === "antigravity-cli") {
+    cwd = Array.isArray(ev.workspacePaths) ? ev.workspacePaths[0] : process.cwd();
+    sessionId = ev.conversationId || "no-session";
+    transcriptPath = ev.transcriptPath;
+  } else {
+    cwd = ev.cwd || process.cwd();
+    sessionId = ev.session_id || "no-session";
+    transcriptPath = ev.transcript_path;
+  }
+  if (!transcriptPath) return 0;
+
+  const { cfg, bankId } = resolveConfigAndBank(canonicalHarness, cwd);
+  if (cfg.disabled || !bankId || cfg.retainSessions === false) return 0;
+
+  const p = pathsFor(bankId, canonicalHarness, sessionId);
+  ensurePrivateDir(p.stopQueueDir);
+  // Keyed by sessionKey -> rapid consecutive turns for the same session coalesce automatically!
+  const queueFile = join(p.stopQueueDir, `${p.sessionKey}.json`);
+  writeFileAtomic(
+    queueFile,
+    JSON.stringify({
+      canonicalHarness,
+      cwd,
+      bankId,
+      sessionId,
+      rawStdin,
+      enqueuedAt: Date.now(),
+    })
+  );
+
+  let spawned = false;
+  if (acquireLock(p.stopLock, 120000)) {
+    try {
+      writeFileSync(join(p.stopLock, "owner.json"), JSON.stringify({ ts: Date.now() }), {
+        mode: 0o600,
+      });
+    } catch {}
+    spawnDetachedWorker("--worker-stop", p.bankKey);
+    spawned = true;
+  }
+
+  diag(canonicalHarness, "stop_enqueued_async", {
+    bank: bankId,
+    session: sessionId,
+    spawned,
+  });
+  return 0;
 }
 
 // --- Official hook proxy ---
@@ -1298,6 +1459,10 @@ async function main() {
     await runWorkerSemanticRecall(argv[1]);
     return;
   }
+  if (argv[0] === "--worker-stop" && argv[1]) {
+    await runWorkerStop(argv[1]);
+    return;
+  }
 
   const [harnessArg, kind] = argv;
   const canonicalHarness = HARNESS_MAP[harnessArg];
@@ -1324,7 +1489,7 @@ async function main() {
   } else if (kind === "prompt") {
     code = await handlePrompt(canonicalHarness, rawStdin, ev);
   } else if (kind === "stop") {
-    code = proxyOfficialHook(canonicalHarness, "stop", rawStdin);
+    code = handleStop(canonicalHarness, rawStdin, ev);
   }
   if (code) process.exit(code);
 }

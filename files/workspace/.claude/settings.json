@@ -197,7 +197,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.hindsight/coding-agents/dist/claude-stop-hook.js\"",
+            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude stop",
             "timeout": 60
           }
         ]

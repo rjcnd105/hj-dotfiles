@@ -357,3 +357,105 @@ test("Step 1 E2E: single-flight SQL memories/list sync + zero-reranker high-conf
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("Step 2 E2E: async Stop returns immediately, coalesces rapid turns per session, serializes per bank (maxConcurrent=1)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hs-e2e-step2-"));
+  const cacheDir = join(dir, "cache");
+  const diagFile = join(dir, "diag.jsonl");
+  const logFile = join(dir, "stop-worker.jsonl");
+  const activeFile = join(dir, "active-count.txt");
+  writeFileSync(activeFile, "0");
+
+  // Fake official claude-stop-hook.js that records concurrency & takes 120ms per retain
+  const fakeDist = join(dir, "fake-dist");
+  mkdirSync(fakeDist);
+  writeFileSync(
+    join(fakeDist, "claude-stop-hook.js"),
+    `
+    const fs = require("fs");
+    const raw = fs.readFileSync(0, "utf8");
+    const ev = JSON.parse(raw);
+    const activePath = ${JSON.stringify(activeFile)};
+    const logPath = ${JSON.stringify(logFile)};
+    const cur = Number(fs.readFileSync(activePath, "utf8")) + 1;
+    fs.writeFileSync(activePath, String(cur));
+    fs.appendFileSync(logPath, JSON.stringify({ phase: "start", session: ev.session_id, turn: ev.turn, active: cur }) + "\\n");
+    setTimeout(() => {
+      const after = Math.max(0, Number(fs.readFileSync(activePath, "utf8")) - 1);
+      fs.writeFileSync(activePath, String(after));
+      fs.appendFileSync(logPath, JSON.stringify({ phase: "end", session: ev.session_id, turn: ev.turn }) + "\\n");
+    }, 120);
+    `
+  );
+
+  const repoDir = join(dir, "demo-repo");
+  mkdirSync(repoDir);
+  const cfgFile = join(dir, "coding-agent.json");
+  writeFileSync(
+    cfgFile,
+    JSON.stringify({
+      apiUrl: "http://127.0.0.1:9",
+      apiToken: "unused-in-mock",
+      autoInject: "recall",
+      retainSessions: true,
+      mapPathToBank: { [repoDir]: "stop-demo-bank" },
+    }),
+    { mode: 0o600 }
+  );
+
+  const transcript = join(dir, "t.jsonl");
+  writeFileSync(transcript, "{}\n");
+
+  const env = {
+    HINDSIGHT_CONFIG: cfgFile,
+    HINDSIGHT_PREFETCH_DIR: cacheDir,
+    HINDSIGHT_DIAG_FILE: diagFile,
+    HINDSIGHT_DIST_DIR: fakeDist,
+    HINDSIGHT_SKIP_POST_RETAIN_SYNC: "1",
+  };
+
+  try {
+    // 5 distinct sessions + 4 rapid turns on same session "s-coal" = 9 Stop hook calls
+    const payloads = [
+      ...Array.from({ length: 5 }, (_, i) => ({
+        session_id: `s-${i}`,
+        cwd: repoDir,
+        transcript_path: transcript,
+        turn: 1,
+      })),
+      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 1 },
+      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 2 },
+      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 3 },
+      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 4 },
+    ];
+
+    const t0 = performance.now();
+    const outs = await Promise.all(payloads.map((p) => runWrapper(["claude", "stop"], p, env)));
+    const clientBurstWall = performance.now() - t0;
+
+    assert.ok(outs.every((o) => o.code === 0));
+    assert.ok(clientBurstWall < 500, `9 concurrent Stop calls must return immediately, took ${clientBurstWall}ms`);
+
+    // Wait for serialized worker to drain all 6 unique sessions
+    const drained = await waitUntil(() => {
+      if (!existsSync(logFile)) return false;
+      const lines = readFileSync(logFile, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+      const ends = lines.filter((e) => e.phase === "end");
+      const uniqueSessions = new Set(ends.map((e) => e.session));
+      return uniqueSessions.size === 6;
+    }, 5000);
+    assert.equal(drained, true, "all 6 unique sessions should finish draining asynchronously");
+
+    // Wait a beat and verify max concurrency == 1 and rapid turns coalesced (< 9 total executions)
+    await new Promise((r) => setTimeout(r, 200));
+    const events = readFileSync(logFile, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    const starts = events.filter((e) => e.phase === "start");
+    const maxActive = Math.max(...starts.map((e) => e.active));
+    assert.equal(maxActive, 1, `per-bank Stop worker must serialize retains (maxActive=${maxActive})`);
+    assert.ok(starts.length < 9, `expected coalescing of 4 rapid s-coal turns (<9 runs), got ${starts.length}`);
+    const coalRuns = starts.filter((e) => e.session === "s-coal");
+    assert.equal(coalRuns.at(-1).turn, 4, "coalesced session must retain the latest turn");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

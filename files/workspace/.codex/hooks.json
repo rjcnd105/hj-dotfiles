@@ -77,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.hindsight/coding-agents/dist/codex-stop-hook.js\"",
+            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex stop",
             "timeout": 60
           }
         ]
