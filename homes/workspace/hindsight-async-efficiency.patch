@@ -1,0 +1,187 @@
+diff --git a/dist/antigravity-hook.js b/dist/antigravity-hook.js
+--- a/dist/antigravity-hook.js
++++ b/dist/antigravity-hook.js
+@@ -2653,7 +2653,7 @@
+   const cached = readSessionCache(cacheFile);
+   const turns = (cached.turns ?? 0) + 1;
+   const cadence = cfg.pageRefreshEveryTurns;
+-  const stale = !cached.pages || cadence > 0 && turns - cached.pages.atTurn >= cadence;
++  const stale = !(cadence >= 1e4) && (!cached.pages || cadence > 0 && turns - cached.pages.atTurn >= cadence);
+   const rosterT0 = Date.now();
+   const roster = stale ? client.listPages({ timeoutMs: cfg.injectTimeoutMs }).then((raw) => ({ list: parsePageList(raw), ms: Date.now() - rosterT0 })).catch((e) => ({ error: e, ms: Date.now() - rosterT0 })) : void 0;
+   let reflectAnswer = cached.reflectAnswer;
+@@ -2779,6 +2779,13 @@
+   }
+   return { context: kept.length ? kept.join("\n\n") : void 0, notice, pages };
+ }
++function isSkippableHindsightPrompt(p) {
++  const s = String(p || "").trim();
++  if (!s) return true;
++  if (/^\s*(?:<hc\b|\[PO Digest\b|Decision:\s*inbox\.|<SYSTEM_MESSAGE>|<task-notification>|\[요청함\]|\/[a-zA-Z0-9_-]{1,24}\s*$)/i.test(s)) return true;
++  if (/^(?:계속|계속해|계속해줘|진행|진행해|진행해줘|응|네|예|ㅇㅇ|ㅇㅋ|좋아|좋아요|알겠어|알았어|고마워|감사|확인|확인했어|해봐|해줘|다시|고고|ㄱㄱ|retry|continue|ok|okay|yes|yep|yeah|y|go|go ahead|proceed|sure|thanks|thx|done|lgtm|next)[.!?~…\s]*$/i.test(s)) return true;
++  return s.length < 5 && !/[?./:-]/.test(s);
++}
+ async function runHook(spec, makeClient = (o) => new HindsightClient(o)) {
+   if (process.env.HINDSIGHT_DISABLE_HOOKS) return;
+   const ev = readHookEvent(spec.harness);
+@@ -2793,7 +2800,7 @@
+   if (spec.requireCwd && !rawCwd) return;
+   const cwd = rawCwd || process.cwd();
+   const prompt = stripInjectedMemory(rawPrompt || "").trim();
+-  if (!prompt) return;
++  if (!prompt || isSkippableHindsightPrompt(prompt)) return;
+   let cfg = loadConfig({ harness: spec.harness });
+   setLogLevel(cfg.logLevel);
+   if (cfg.disabled) {
+diff --git a/dist/claude-hook.js b/dist/claude-hook.js
+--- a/dist/claude-hook.js
++++ b/dist/claude-hook.js
+@@ -2653,7 +2653,7 @@
+   const cached = readSessionCache(cacheFile);
+   const turns = (cached.turns ?? 0) + 1;
+   const cadence = cfg.pageRefreshEveryTurns;
+-  const stale = !cached.pages || cadence > 0 && turns - cached.pages.atTurn >= cadence;
++  const stale = !(cadence >= 1e4) && (!cached.pages || cadence > 0 && turns - cached.pages.atTurn >= cadence);
+   const rosterT0 = Date.now();
+   const roster = stale ? client.listPages({ timeoutMs: cfg.injectTimeoutMs }).then((raw) => ({ list: parsePageList(raw), ms: Date.now() - rosterT0 })).catch((e) => ({ error: e, ms: Date.now() - rosterT0 })) : void 0;
+   let reflectAnswer = cached.reflectAnswer;
+@@ -2779,6 +2779,13 @@
+   }
+   return { context: kept.length ? kept.join("\n\n") : void 0, notice, pages };
+ }
++function isSkippableHindsightPrompt(p) {
++  const s = String(p || "").trim();
++  if (!s) return true;
++  if (/^\s*(?:<hc\b|\[PO Digest\b|Decision:\s*inbox\.|<SYSTEM_MESSAGE>|<task-notification>|\[요청함\]|\/[a-zA-Z0-9_-]{1,24}\s*$)/i.test(s)) return true;
++  if (/^(?:계속|계속해|계속해줘|진행|진행해|진행해줘|응|네|예|ㅇㅇ|ㅇㅋ|좋아|좋아요|알겠어|알았어|고마워|감사|확인|확인했어|해봐|해줘|다시|고고|ㄱㄱ|retry|continue|ok|okay|yes|yep|yeah|y|go|go ahead|proceed|sure|thanks|thx|done|lgtm|next)[.!?~…\s]*$/i.test(s)) return true;
++  return s.length < 5 && !/[?./:-]/.test(s);
++}
+ async function runHook(spec, makeClient = (o) => new HindsightClient(o)) {
+   if (process.env.HINDSIGHT_DISABLE_HOOKS) return;
+   const ev = readHookEvent(spec.harness);
+@@ -2793,7 +2800,7 @@
+   if (spec.requireCwd && !rawCwd) return;
+   const cwd = rawCwd || process.cwd();
+   const prompt = stripInjectedMemory(rawPrompt || "").trim();
+-  if (!prompt) return;
++  if (!prompt || isSkippableHindsightPrompt(prompt)) return;
+   let cfg = loadConfig({ harness: spec.harness });
+   setLogLevel(cfg.logLevel);
+   if (cfg.disabled) {
+diff --git a/dist/claude-sessionstart-hook.js b/dist/claude-sessionstart-hook.js
+--- a/dist/claude-sessionstart-hook.js
++++ b/dist/claude-sessionstart-hook.js
+@@ -3921,7 +3921,7 @@
+     }
+   }
+   let pages = [];
+-  if (!noAnswer) {
++  if (!noAnswer && !(cfg.pageRefreshEveryTurns >= 1e4)) {
+     try {
+       pages = parsePageList(await client.listPages({ timeoutMs: cfg.injectTimeoutMs }));
+     } catch (e) {
+diff --git a/dist/codex-hook.js b/dist/codex-hook.js
+--- a/dist/codex-hook.js
++++ b/dist/codex-hook.js
+@@ -2653,7 +2653,7 @@
+   const cached = readSessionCache(cacheFile);
+   const turns = (cached.turns ?? 0) + 1;
+   const cadence = cfg.pageRefreshEveryTurns;
+-  const stale = !cached.pages || cadence > 0 && turns - cached.pages.atTurn >= cadence;
++  const stale = !(cadence >= 1e4) && (!cached.pages || cadence > 0 && turns - cached.pages.atTurn >= cadence);
+   const rosterT0 = Date.now();
+   const roster = stale ? client.listPages({ timeoutMs: cfg.injectTimeoutMs }).then((raw) => ({ list: parsePageList(raw), ms: Date.now() - rosterT0 })).catch((e) => ({ error: e, ms: Date.now() - rosterT0 })) : void 0;
+   let reflectAnswer = cached.reflectAnswer;
+@@ -2779,6 +2779,13 @@
+   }
+   return { context: kept.length ? kept.join("\n\n") : void 0, notice, pages };
+ }
++function isSkippableHindsightPrompt(p) {
++  const s = String(p || "").trim();
++  if (!s) return true;
++  if (/^\s*(?:<hc\b|\[PO Digest\b|Decision:\s*inbox\.|<SYSTEM_MESSAGE>|<task-notification>|\[요청함\]|\/[a-zA-Z0-9_-]{1,24}\s*$)/i.test(s)) return true;
++  if (/^(?:계속|계속해|계속해줘|진행|진행해|진행해줘|응|네|예|ㅇㅇ|ㅇㅋ|좋아|좋아요|알겠어|알았어|고마워|감사|확인|확인했어|해봐|해줘|다시|고고|ㄱㄱ|retry|continue|ok|okay|yes|yep|yeah|y|go|go ahead|proceed|sure|thanks|thx|done|lgtm|next)[.!?~…\s]*$/i.test(s)) return true;
++  return s.length < 5 && !/[?./:-]/.test(s);
++}
+ async function runHook(spec, makeClient = (o) => new HindsightClient(o)) {
+   if (process.env.HINDSIGHT_DISABLE_HOOKS) return;
+   const ev = readHookEvent(spec.harness);
+@@ -2793,7 +2800,7 @@
+   if (spec.requireCwd && !rawCwd) return;
+   const cwd = rawCwd || process.cwd();
+   const prompt = stripInjectedMemory(rawPrompt || "").trim();
+-  if (!prompt) return;
++  if (!prompt || isSkippableHindsightPrompt(prompt)) return;
+   let cfg = loadConfig({ harness: spec.harness });
+   setLogLevel(cfg.logLevel);
+   if (cfg.disabled) {
+diff --git a/dist/codex-sessionstart-hook.js b/dist/codex-sessionstart-hook.js
+--- a/dist/codex-sessionstart-hook.js
++++ b/dist/codex-sessionstart-hook.js
+@@ -3921,7 +3921,7 @@
+     }
+   }
+   let pages = [];
+-  if (!noAnswer) {
++  if (!noAnswer && !(cfg.pageRefreshEveryTurns >= 1e4)) {
+     try {
+       pages = parsePageList(await client.listPages({ timeoutMs: cfg.injectTimeoutMs }));
+     } catch (e) {
+diff --git a/dist/pi.js b/dist/pi.js
+--- a/dist/pi.js
++++ b/dist/pi.js
+@@ -19229,7 +19229,7 @@
+     }
+   }
+   let pages = [];
+-  if (!noAnswer) {
++  if (!noAnswer && !(cfg.pageRefreshEveryTurns >= 1e4)) {
+     try {
+       pages = parsePageList(await client.listPages({ timeoutMs: cfg.injectTimeoutMs }));
+     } catch (e) {
+@@ -19380,7 +19380,7 @@
+   const cached2 = readSessionCache(cacheFile);
+   const turns = (cached2.turns ?? 0) + 1;
+   const cadence = cfg.pageRefreshEveryTurns;
+-  const stale = !cached2.pages || cadence > 0 && turns - cached2.pages.atTurn >= cadence;
++  const stale = !(cadence >= 1e4) && (!cached2.pages || cadence > 0 && turns - cached2.pages.atTurn >= cadence);
+   const rosterT0 = Date.now();
+   const roster = stale ? client.listPages({ timeoutMs: cfg.injectTimeoutMs }).then((raw) => ({ list: parsePageList(raw), ms: Date.now() - rosterT0 })).catch((e) => ({ error: e, ms: Date.now() - rosterT0 })) : void 0;
+   let reflectAnswer = cached2.reflectAnswer;
+@@ -19413,7 +19413,12 @@
+   } else if (cfg.autoInject === "recall" && reflectAnswer === void 0) {
+     reflectRanThisTurn = true;
+     reflectAttempts++;
+-    const got = await injectRecall(
++    let localGot = null;
++    try {
++      const wp = await import(new URL("file://" + (process.env.HOME || "") + "/.local/scripts/hindsight-hook-wrapper.mjs").href);
++      if (typeof wp.tryLocalRecallForBank === "function") localGot = wp.tryLocalRecallForBank(client.bank, query, cfg, harness);
++    } catch {}
++    const got = localGot ?? await injectRecall(
+       harness,
+       query,
+       client,
+@@ -19512,6 +19517,13 @@
+ var FLUSH_TIMEOUT_MS = 1e4;
+ var REPLAY_BUDGET_MS = 6e4;
+ var replaying = /* @__PURE__ */ new Set();
++function isSkippableHindsightPrompt(p) {
++  const s = String(p || "").trim();
++  if (!s) return true;
++  if (/^\s*(?:<hc\b|\[PO Digest\b|Decision:\s*inbox\.|<SYSTEM_MESSAGE>|<task-notification>|\[요청함\]|\/[a-zA-Z0-9_-]{1,24}\s*$)/i.test(s)) return true;
++  if (/^(?:계속|계속해|계속해줘|진행|진행해|진행해줘|응|네|예|ㅇㅇ|ㅇㅋ|좋아|좋아요|알겠어|알았어|고마워|감사|확인|확인했어|해봐|해줘|다시|고고|ㄱㄱ|retry|continue|ok|okay|yes|yep|yeah|y|go|go ahead|proceed|sure|thanks|thx|done|lgtm|next)[.!?~…\s]*$/i.test(s)) return true;
++  return s.length < 5 && !/[?./:-]/.test(s);
++}
+ var RuntimeCore = class {
+   constructor(client, bankId, cfg, harness = HARNESS, projectDir = process.cwd()) {
+     this.client = client;
+@@ -19628,7 +19640,7 @@
+     if (process.env.HINDSIGHT_DISABLE_HOOKS) return;
+     if (!sessionId) return;
+     const prompt = stripInjectedMemory(rawPrompt).trim();
+-    if (!prompt) {
++    if (!prompt || isSkippableHindsightPrompt(prompt)) {
+       this.injection.delete(sessionId);
+       return;
+     }

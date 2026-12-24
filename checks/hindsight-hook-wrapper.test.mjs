@@ -20,9 +20,11 @@ import {
   acquireLock,
   boundRecallQuery,
   dedupeBullets,
+  isSkippablePrompt,
   rankMemoriesLocal,
   releaseLock,
   resolveConfigAndBank,
+  tryLocalRecallForBank,
 } from "../files/workspace/.local/scripts/hindsight-hook-wrapper.mjs";
 
 const WRAPPER = fileURLToPath(
@@ -456,6 +458,140 @@ test("Step 2 E2E: async Stop returns immediately, coalesces rapid turns per sess
     const coalRuns = starts.filter((e) => e.session === "s-coal");
     assert.equal(coalRuns.at(-1).turn, 4, "coalesced session must retain the latest turn");
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Step 3: isSkippablePrompt filters machine/trivial prompts without false positives on real technical questions", () => {
+  assert.equal(isSkippablePrompt('<hc from="t7jn reviewer">[S55 r1 settled]</hc>'), true);
+  assert.equal(isSkippablePrompt("[PO Digest #afb728 · 0 actionable]"), true);
+  assert.equal(isSkippablePrompt("Decision: inbox.H21-1"), true);
+  assert.equal(isSkippablePrompt("계속"), true);
+  assert.equal(isSkippablePrompt("continue"), true);
+  assert.equal(isSkippablePrompt("진행해줘."), true);
+  assert.equal(isSkippablePrompt("/compact"), true);
+
+  // Real technical prompts (even short ones!) must NOT be skipped
+  assert.equal(isSkippablePrompt("tsc 에러?"), false);
+  assert.equal(isSkippablePrompt("443 왜죽음?"), false);
+  assert.equal(isSkippablePrompt("GenUI 비교 시트 백드롭 클릭 통과 규칙 알려줘"), false);
+  assert.equal(isSkippablePrompt("fix src/main.rs"), false);
+});
+
+test("Step 3 E2E: skipped machine prompt preserves Turn-1 state for next real prompt, fast SessionStart skips listPages, pi shared helper works", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hs-e2e-step3-"));
+  const cacheDir = join(dir, "cache");
+  const diagFile = join(dir, "diag.jsonl");
+  let listHits = 0;
+  let recallHits = 0;
+
+  const { server, port } = await startMockServer((req, res) => {
+    if (req.url?.includes("/memories/list")) {
+      listHits++;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          total: 1,
+          items: [
+            {
+              text: "local-qa-ship requires env-cmd -f .env.localhost.target for RETURN_COUNTRY=kr",
+              entities: ["local-qa-ship", ".env.localhost.target"],
+              date: "2026-12-24",
+              fact_type: "world",
+              state: "valid",
+            },
+          ],
+        })
+      );
+      return;
+    }
+    if (req.url?.includes("/memories/recall")) recallHits++;
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ results: [] }));
+  });
+
+  try {
+    const repoDir = join(dir, "repo");
+    mkdirSync(repoDir);
+    const cfgFile = join(dir, "coding-agent.json");
+    writeFileSync(
+      cfgFile,
+      JSON.stringify({
+        apiUrl: `http://127.0.0.1:${port}`,
+        apiToken: "test-tok",
+        autoInject: "recall",
+        autoSeed: false,
+        manageBankConfig: false,
+        pageRefreshEveryTurns: 100000,
+        injectQueryMaxChars: 300,
+        toolGuideExtra: "- No pages.",
+        recallOptions: { types: ["world"], budget: "low", max_tokens: 1000 },
+        mapPathToBank: { [repoDir]: "step3-bank" },
+      }),
+      { mode: 0o600 }
+    );
+
+    const env = {
+      HINDSIGHT_CONFIG: cfgFile,
+      HINDSIGHT_PREFETCH_DIR: cacheDir,
+      HINDSIGHT_DIAG_FILE: diagFile,
+      HINDSIGHT_DIST_DIR: join(dir, "nonexistent-dist"), // proves fast SessionStart doesn't even spawn official dist!
+      HINDSIGHT_LOCAL_CONF_SCORE: "1",
+      HINDSIGHT_LOCAL_CONF_STRONG: "2",
+    };
+
+    // 1) Fast SessionStart returns official JSON immediately without spawning dist or listPages
+    const ss = await runWrapper(["claude", "session-start"], { session_id: "s3", cwd: repoDir, source: "startup" }, env);
+    assert.equal(ss.code, 0);
+    const ssJson = JSON.parse(ss.stdout);
+    assert.match(ssJson.systemMessage, /step3-bank/);
+    assert.match(ssJson.hookSpecificOutput.additionalContext, /<hindsight_pages>/);
+    assert.equal(
+      await waitUntil(() => existsSync(join(cacheDir, "banks")) && readdirSync(join(cacheDir, "banks")).length === 1),
+      true
+    );
+
+    // 2) Machine prompt on Turn 1 -> skipped, empty stdout, 0 recall hits!
+    const m1 = await runWrapper(
+      ["claude", "prompt"],
+      { session_id: "s3", cwd: repoDir, prompt: '<hc from="t7jn">done</hc>' },
+      env
+    );
+    assert.equal(m1.code, 0);
+    assert.equal(m1.stdout, "");
+    assert.equal(recallHits, 0);
+
+    // 3) Next REAL prompt in the SAME session STILL gets full Turn-1 memory!
+    const real1 = await runWrapper(
+      ["claude", "prompt"],
+      { session_id: "s3", cwd: repoDir, prompt: "local-qa-ship .env.localhost.target rule?" },
+      env
+    );
+    assert.equal(real1.code, 0);
+    assert.match(JSON.parse(real1.stdout).hookSpecificOutput.additionalContext, /RETURN_COUNTRY=kr/);
+    assert.equal(recallHits, 0);
+
+    // 4) Pi shared helper reuses the exact same synced bank index in-process!
+    const prevDir = process.env.HINDSIGHT_PREFETCH_DIR;
+    const prevScore = process.env.HINDSIGHT_LOCAL_CONF_SCORE;
+    const prevStrong = process.env.HINDSIGHT_LOCAL_CONF_STRONG;
+    process.env.HINDSIGHT_PREFETCH_DIR = cacheDir;
+    process.env.HINDSIGHT_LOCAL_CONF_SCORE = "1";
+    process.env.HINDSIGHT_LOCAL_CONF_STRONG = "2";
+    try {
+      const piBlock = tryLocalRecallForBank("step3-bank", "local-qa-ship .env.localhost.target", {}, "pi", repoDir);
+      assert.match(piBlock || "", /RETURN_COUNTRY=kr/);
+      assert.equal(tryLocalRecallForBank("step3-bank", "계속", {}, "pi", repoDir), null);
+    } finally {
+      if (prevDir === undefined) delete process.env.HINDSIGHT_PREFETCH_DIR;
+      else process.env.HINDSIGHT_PREFETCH_DIR = prevDir;
+      if (prevScore === undefined) delete process.env.HINDSIGHT_LOCAL_CONF_SCORE;
+      else process.env.HINDSIGHT_LOCAL_CONF_SCORE = prevScore;
+      if (prevStrong === undefined) delete process.env.HINDSIGHT_LOCAL_CONF_STRONG;
+      else process.env.HINDSIGHT_LOCAL_CONF_STRONG = prevStrong;
+    }
+  } finally {
+    server.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });

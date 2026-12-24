@@ -15,7 +15,10 @@ let
       url = "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-${version}.tgz";
       hash = "sha256-jW5XsWAiIcUckEw0PVrs1ESEDOENQjjLCklM9L5PyRE=";
     };
-    patches = [ ./hindsight-pi-custom-turn.patch ];
+    patches = [
+      ./hindsight-pi-custom-turn.patch
+      ./hindsight-async-efficiency.patch
+    ];
   };
 in
 {
@@ -68,6 +71,8 @@ in
       autoInject = "recall";
       # 대형 뱅크(little-bird-village 4.0~5.8s)와 중형 뱅크(hj-agent-tools 2.3~2.8s) 실측을 모두 커버한다.
       injectTimeoutMs = 7000;
+      # 긴 로그·코드 붙여넣기 프롬프트가 리랭커 후보 채점을 6초+까지 끌어올리는 것을 방지한다.
+      injectQueryMaxChars = 300;
       # 야간 배치 통합으로 observation도 생성되지만, 라이브 A/B 실측상 world+experience가
       # 동일 Top-1 결과를 2.4s(vs observation 3.6~4.1s)에 반환하고 당일 기억 지연도 없다.
       recallOptions = {

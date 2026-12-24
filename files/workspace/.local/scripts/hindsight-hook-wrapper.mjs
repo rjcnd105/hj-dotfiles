@@ -91,6 +91,24 @@ const KO_STOP = new Set([
   "관련", "대해", "에서", "으로", "하는", "있는", "같은", "되는", "그리고", "그냥", "지금",
 ]);
 
+const MACHINE_PROMPT_RE =
+  /^\s*(?:<hc\b|\[PO Digest\b|Decision:\s*inbox\.|<SYSTEM_MESSAGE>|<task-notification>|\[요청함\]|\/[a-zA-Z0-9_-]{1,24}\s*$)/i;
+const TRIVIAL_ACK_RE =
+  /^(?:계속|계속해|계속해줘|진행|진행해|진행해줘|응|네|예|ㅇㅇ|ㅇㅋ|좋아|좋아요|알겠어|알았어|고마워|감사|확인|확인했어|해봐|해줘|다시|고고|ㄱㄱ|retry|continue|ok|okay|yes|yep|yeah|y|go|go ahead|proceed|sure|thanks|thx|done|lgtm|next)[.!?~…\s]*$/i;
+
+/**
+ * Skip recall for machine-generated inter-agent traffic and trivial acknowledgements
+ * without consuming Turn-1 injection state (so the next real human prompt still recalls).
+ */
+export function isSkippablePrompt(prompt) {
+  const s = String(prompt || "").trim();
+  if (!s) return true;
+  if (MACHINE_PROMPT_RE.test(s)) return true;
+  if (TRIVIAL_ACK_RE.test(s)) return true;
+  if (s.length < 5 && !/[?./:-]/.test(s)) return true;
+  return false;
+}
+
 function envNum(name, fallback) {
   const raw = process.env[name];
   if (raw === undefined || raw === "") return fallback;
@@ -1204,6 +1222,81 @@ function proxyOfficialHook(canonicalHarness, hookKind, rawStdin) {
   return res.status ?? 0;
 }
 
+function buildFastSessionStartPayload(canonicalHarness, bankId, cfg) {
+  const brand =
+    canonicalHarness === "claude-code"
+      ? "\x1b[38;2;0;116;217mH\x1b[38;2;0;120;209mi\x1b[38;2;0;124;200mn\x1b[38;2;0;127;192md\x1b[38;2;0;131;184ms\x1b[38;2;0;135;175mi\x1b[38;2;0;139;167mg\x1b[38;2;0;142;158mh\x1b[38;2;0;146;150mt\x1b[0m"
+      : "Hindsight";
+  const systemMessage = `${brand} is tracking the decisions, conventions and history of this repo\n  ↳ memory bank “${bankId}”`;
+  const lines = [
+    "<hindsight_pages>",
+    "This project has a Hindsight memory + pages (curated, continuously-updated pages plus the raw memory behind them). The tools below are registered, but you must actually CALL them at the right moments:",
+    '- hindsight_reflect(query) — when pages are too shallow and you need the WHY: deep reasoning over the project\'s full memory for the past decision and exact values that explain a behavior or bug (slower — use deliberately, and credit results with a blockquote header "> 🧠 **From Hindsight memory** — <summary>").',
+    "- hindsight_capture_initiative(title, summary) — right after the user approves a plan or finishes brainstorming a new feature/capability and you are about to start implementing (BEFORE you write any code), call this to record it as a tracked page; then call it AGAIN with page_id set to that page whenever the goal, scope, or rationale materially changes mid-work, so the page tracks the current plan and not the opening one. Skip bug fixes, small tweaks, chores, and trivial course-corrections.",
+    "- hindsight_ingest_document(title, content) — save an external document or durable notes/findings you want remembered (not the current conversation — that is captured automatically at session end).",
+  ];
+  if (cfg.toolGuideExtra) lines.push(String(cfg.toolGuideExtra).trim());
+  lines.push(
+    'ALSO your correction tool: when you verify a Hindsight memory is wrong or stale, ingest a "Correction: <topic>" doc stating what memory claimed, what is true now, and the evidence — newer facts supersede older ones.',
+    "No pages yet — Hindsight is still learning this project; they'll appear as it processes.",
+    "A short reminder of these tools is re-injected for you periodically as things change.",
+    "</hindsight_pages>"
+  );
+  return {
+    systemMessage,
+    hookSpecificOutput: {
+      hookEventName: "SessionStart",
+      additionalContext: lines.join("\n"),
+    },
+  };
+}
+
+/**
+ * Shared helper for persistent plugin hosts (e.g. pi.js) to reuse the same synced bank index
+ * and local BM25 ranker in-process without duplicating code or spawning subprocesses.
+ */
+export function tryLocalRecallForBank(bankId, prompt, cfg = {}, harness = "pi", cwd = process.cwd()) {
+  if (!bankId || isSkippablePrompt(prompt)) return null;
+  const p = pathsFor(bankId, harness, "pi-shared");
+  const staleMs = envNum("HINDSIGHT_PREFETCH_STALE_MS", 24 * 60 * 60 * 1000);
+  const freshMs = envNum("HINDSIGHT_PREFETCH_FRESH_MS", 15 * 60 * 1000);
+  const bankIndex = readJsonSafe(p.bankIndexFile);
+  if (!bankIndex || bankIndex.version !== 2 || !Array.isArray(bankIndex.items)) {
+    maybeSpawnBankIndexSync(harness, cwd, bankId, p);
+    return null;
+  }
+  const age = typeof bankIndex.fetchedAt === "number" ? Date.now() - bankIndex.fetchedAt : Infinity;
+  if (age > staleMs || !bankIndex.items.length) {
+    maybeSpawnBankIndexSync(harness, cwd, bankId, p);
+    return null;
+  }
+  if (age > freshMs) {
+    maybeSpawnBankIndexSync(harness, cwd, bankId, p);
+  }
+  const ranked = rankMemoriesLocal(bankIndex.items, prompt, {
+    maxTokens: cfg.recallOptions?.max_tokens || 1000,
+    maxQueryChars: cfg.injectQueryMaxChars || 300,
+    topK: 8,
+  });
+  const minConfScore = envNum("HINDSIGHT_LOCAL_CONF_SCORE", 28);
+  const minConfStrong = envNum("HINDSIGHT_LOCAL_CONF_STRONG", 3);
+  const truncated = (bankIndex.totalServer || 0) > bankIndex.items.length;
+  const highConf =
+    ranked.strongMatches >= minConfStrong &&
+    ranked.topScore >= (truncated ? minConfScore + 10 : minConfScore);
+  if (!highConf) return null;
+  diag(harness, "pi_local_bm25_hit", {
+    bank: bankId,
+    rankMs: ranked.ms,
+    count: ranked.bullets.length,
+    topScore: Number(ranked.topScore.toFixed(1)),
+  });
+  return (
+    `${LOCAL_INDEX_LEAD}\n` +
+    ranked.bullets.map((o) => `- ${String(o).replace(/\s+/g, " ").trim()}`).join("\n")
+  );
+}
+
 // --- Main Hook Handlers ---
 
 async function handleSessionStart(canonicalHarness, rawStdin, ev) {
@@ -1222,6 +1315,20 @@ async function handleSessionStart(canonicalHarness, rawStdin, ev) {
     }
     if (!cfg.disabled && cfg.autoInject === "recall" && !COMPACTION_EVENTS.has(ev.hook_event_name)) {
       maybeSpawnBankIndexSync(canonicalHarness, cwd, bankId, p);
+    }
+    // Zero-network fast path when pages, seeding, bank config management, and pinned context are all off.
+    if (
+      !isCompact &&
+      !cfg.disabled &&
+      cfg.pageRefreshEveryTurns >= 10000 &&
+      cfg.autoSeed === false &&
+      cfg.manageBankConfig === false &&
+      (!cfg.sessionContext || cfg.sessionContext.length === 0)
+    ) {
+      const payload = buildFastSessionStartPayload(canonicalHarness, bankId, cfg);
+      process.stdout.write(JSON.stringify(payload));
+      diag(canonicalHarness, "session_start_fast", { bank: bankId, pages: 0 });
+      return 0;
     }
   }
 
@@ -1249,6 +1356,15 @@ async function handlePrompt(canonicalHarness, rawStdin, ev) {
   }
 
   if (!prompt) return 0;
+
+  // Skip machine-generated traffic and trivial acks without consuming Turn-1 state!
+  if (isSkippablePrompt(prompt)) {
+    if (canonicalHarness === "antigravity-cli" && sessionId && agyLine >= 0) {
+      syncOfficialAntigravityMark(sessionId, agyLine);
+    }
+    diag(canonicalHarness, "prompt_skipped_noise", { chars: prompt.length });
+    return 0;
+  }
 
   const { cfg, bankId } = resolveConfigAndBank(canonicalHarness, cwd);
   if (cfg.disabled || !bankId) return 0;
