@@ -3,7 +3,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "node \"$HOME/.hindsight/coding-agents/dist/antigravity-hook.js\"",
+        "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" antigravity prompt",
         "timeout": 30
       }
     ],

@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.hindsight/coding-agents/dist/codex-sessionstart-hook.js\"",
+            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex session-start",
             "timeout": 30
           }
         ]
@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.hindsight/coding-agents/dist/codex-hook.js\"",
+            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex prompt",
             "timeout": 30
           }
         ]

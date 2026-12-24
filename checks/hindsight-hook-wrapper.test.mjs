@@ -1,0 +1,359 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  acquireLock,
+  boundRecallQuery,
+  dedupeBullets,
+  rankMemoriesLocal,
+  releaseLock,
+  resolveConfigAndBank,
+} from "../files/workspace/.local/scripts/hindsight-hook-wrapper.mjs";
+
+const WRAPPER = fileURLToPath(
+  new URL("../files/workspace/.local/scripts/hindsight-hook-wrapper.mjs", import.meta.url)
+);
+
+function runWrapper(args, stdinObj, envExtra) {
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const child = spawn(process.execPath, [WRAPPER, ...args], {
+      env: { ...process.env, ...envExtra },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d.toString("utf8")));
+    child.stderr.on("data", (d) => (stderr += d.toString("utf8")));
+    child.on("close", (code) => {
+      resolve({ code, stdout, stderr, wallMs: performance.now() - t0 });
+    });
+    child.stdin.end(JSON.stringify(stdinObj));
+  });
+}
+
+function startMockServer(handler) {
+  return new Promise((resolve) => {
+    const server = createServer(handler);
+    server.listen(0, "127.0.0.1", () => {
+      resolve({ server, port: server.address().port });
+    });
+  });
+}
+
+async function waitUntil(pred, timeoutMs = 4000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (pred()) return true;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  return false;
+}
+
+test("boundRecallQuery respects injectQueryMaxChars and token cap", () => {
+  assert.equal(boundRecallQuery("abcdef", 3), "abc");
+  const longKorean = "한".repeat(400);
+  assert.equal(boundRecallQuery(longKorean).length, 166);
+  assert.equal(boundRecallQuery(longKorean, 50).length, 50);
+});
+
+test("dedupeBullets normalizes whitespace and drops Turn-1 duplicates", () => {
+  const delta = dedupeBullets(["Decision   A", "Decision B", "Decision B"], ["Decision A"]);
+  assert.deepEqual(delta, ["Decision B"]);
+});
+
+test("rankMemoriesLocal matches Korean particles and camelCase identifiers accurately", () => {
+  const items = [
+    {
+      text: "CompareSheet 백드롭 클릭 통과를 막으려면 popover 대신 inert 경계를 써야 한다.",
+      entities: ["CompareSheet"],
+      date: "2026-12-24",
+      proofCount: 0,
+    },
+    {
+      text: "XRayBlinkLab.bridge.ts 브리지 단차 1px 기준과 45도 단컷 정책.",
+      entities: ["XRayBlinkLab"],
+      date: "2026-12-24",
+      proofCount: 0,
+    },
+    {
+      text: "unrelated billing invoice note about stripe webhook",
+      entities: [],
+      date: "2026-01-01",
+      proofCount: 0,
+    },
+  ];
+  const r1 = rankMemoriesLocal(items, "백드롭을 클릭했을 때 CompareSheet 규칙이 뭐지?");
+  assert.match(r1.bullets[0], /CompareSheet/);
+  assert.ok(r1.strongMatches >= 2);
+
+  const r2 = rankMemoriesLocal(items, "XRay 브리지 1px 단차 정책 알려줘");
+  assert.match(r2.bullets[0], /XRayBlinkLab/);
+  assert.ok(r2.strongMatches >= 3);
+});
+
+test("acquireLock enforces single-flight and reaps stale locks", () => {
+  const dir = mkdtempSync(join(tmpdir(), "hs-lock-test-"));
+  try {
+    const lockDir = join(dir, "bank.lock");
+    assert.equal(acquireLock(lockDir, 5000), true);
+    assert.equal(acquireLock(lockDir, 5000), false);
+    writeFileSync(join(lockDir, "owner.json"), JSON.stringify({ pid: 99999999, ts: Date.now() }));
+    assert.equal(acquireLock(lockDir, 5000), true);
+    releaseLock(lockDir);
+    assert.equal(existsSync(lockDir), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("resolveConfigAndBank applies mapPathToBank and paths.disabled", () => {
+  const dir = mkdtempSync(join(tmpdir(), "hs-cfg-test-"));
+  try {
+    const cfgFile = join(dir, "cfg.json");
+    const repoDir = join(dir, "my-repo");
+    const tmpSub = join(dir, "ignored");
+    mkdirSync(repoDir);
+    mkdirSync(tmpSub);
+    writeFileSync(
+      cfgFile,
+      JSON.stringify({
+        apiUrl: "http://127.0.0.1:9999",
+        autoInject: "recall",
+        mapPathToBank: { [repoDir]: "mapped-bank" },
+        paths: { [tmpSub]: { disabled: true } },
+      })
+    );
+    const prev = process.env.HINDSIGHT_CONFIG;
+    process.env.HINDSIGHT_CONFIG = cfgFile;
+    try {
+      const ok = resolveConfigAndBank("claude-code", repoDir);
+      assert.equal(ok.bankId, "mapped-bank");
+      assert.equal(ok.cfg.disabled, false);
+
+      const off = resolveConfigAndBank("claude-code", tmpSub);
+      assert.equal(off.bankId, null);
+      assert.equal(off.cfg.disabled, true);
+    } finally {
+      if (prev === undefined) delete process.env.HINDSIGHT_CONFIG;
+      else process.env.HINDSIGHT_CONFIG = prev;
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Step 1 E2E: single-flight SQL memories/list sync + zero-reranker high-conf Turn 1 + low-conf async semantic delta + 10-way burst + zero apiToken leak", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hs-e2e-step1-"));
+  const cacheDir = join(dir, "cache");
+  const diagFile = join(dir, "diag.jsonl");
+  const secretToken = "SUPER_SECRET_TEST_TOKEN_DO_NOT_LEAK";
+  let listHits = 0;
+  let recallHits = 0;
+
+  const sampleItems = {
+    world: [
+      {
+        text: "local-qa-ship must run next build via env-cmd -f .env.localhost.target to inject RETURN_COUNTRY=kr",
+        entities: ["local-qa-ship", ".env.localhost.target"],
+        date: "2026-12-24",
+        fact_type: "world",
+        state: "valid",
+      },
+      {
+        text: "CompareSheet backdrop click-through fix requires modal inert boundary instead of popover=auto",
+        entities: ["CompareSheet"],
+        date: "2026-12-24",
+        fact_type: "world",
+        state: "valid",
+      },
+    ],
+    experience: [
+      {
+        text: "Mac slowdown root cause was 1,520 accumulated processes causing kernel_task CPU spike",
+        entities: ["kernel_task"],
+        date: "2026-12-23",
+        fact_type: "experience",
+        state: "valid",
+      },
+      {
+        text: "invalidated old rule must never appear",
+        entities: ["local-qa-ship"],
+        date: "2026-12-24",
+        fact_type: "experience",
+        state: "invalidated",
+      },
+    ],
+  };
+
+  const { server, port } = await startMockServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      if (req.url?.includes("/memories/list")) {
+        listHits++;
+        const u = new URL(req.url, "http://127.0.0.1");
+        const t = u.searchParams.get("type") || "world";
+        const items = sampleItems[t] || [];
+        setTimeout(() => {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ items, total: items.length }));
+        }, 40);
+        return;
+      }
+      if (req.url?.includes("/memories/recall")) {
+        recallHits++;
+        setTimeout(() => {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(
+            JSON.stringify({
+              results: [
+                { text: "Semantic-only memory discovered by KURE-v3 vector search" },
+              ],
+            })
+          );
+        }, 120);
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({}));
+    });
+  });
+
+  try {
+    const repoDir = join(dir, "demo-repo");
+    mkdirSync(repoDir);
+    const cfgFile = join(dir, "coding-agent.json");
+    writeFileSync(
+      cfgFile,
+      JSON.stringify({
+        apiUrl: `http://127.0.0.1:${port}`,
+        apiToken: secretToken,
+        autoInject: "recall",
+        injectTimeoutMs: 5000,
+        pageRefreshEveryTurns: 100000,
+        recallOptions: { types: ["world", "experience"], budget: "low", max_tokens: 1000 },
+        mapPathToBank: { [repoDir]: "demo-bank" },
+      }),
+      { mode: 0o600 }
+    );
+
+    const fakeDist = join(dir, "fake-dist");
+    mkdirSync(fakeDist);
+    writeFileSync(join(fakeDist, "claude-sessionstart-hook.js"), "process.stdout.write('{}');\n");
+
+    const env = {
+      HINDSIGHT_CONFIG: cfgFile,
+      HINDSIGHT_PREFETCH_DIR: cacheDir,
+      HINDSIGHT_DIAG_FILE: diagFile,
+      HINDSIGHT_DIST_DIR: fakeDist,
+      HINDSIGHT_LOCAL_CONF_SCORE: "2",
+      HINDSIGHT_LOCAL_CONF_STRONG: "2",
+    };
+
+    // 1) 10 concurrent SessionStart calls -> single-flight bank SQL sync (2 list calls total: world + experience!)
+    const ssOuts = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        runWrapper(["claude", "session-start"], { session_id: `ss-${i}`, cwd: repoDir }, env)
+      )
+    );
+    assert.ok(ssOuts.every((o) => o.code === 0));
+    const bankWarm = await waitUntil(
+      () => existsSync(join(cacheDir, "banks")) && readdirSync(join(cacheDir, "banks")).some((f) => f.endsWith(".index.json"))
+    );
+    assert.equal(bankWarm, true, "bank SQL index should be synced");
+    assert.equal(listHits, 2, `expected exactly 2 SQL list calls (world+experience), got ${listHits}`);
+    assert.equal(recallHits, 0, "SessionStart must NEVER call reranker /memories/recall");
+
+    // 2) High-confidence Turn 1 -> prompt-specific match immediately, ZERO /memories/recall hit!
+    const t1 = await runWrapper(
+      ["claude", "prompt"],
+      { session_id: "sess-hi", cwd: repoDir, prompt: "local-qa-ship .env.localhost.target rule?" },
+      env
+    );
+    assert.equal(t1.code, 0);
+    assert.ok(t1.wallMs < 350, `High-conf Turn 1 took ${t1.wallMs}ms`);
+    const t1Json = JSON.parse(t1.stdout);
+    assert.match(t1Json.hookSpecificOutput.additionalContext, /env-cmd -f \.env\.localhost\.target/);
+    assert.doesNotMatch(t1Json.hookSpecificOutput.additionalContext, /invalidated old rule/);
+    await new Promise((r) => setTimeout(r, 250));
+    assert.equal(recallHits, 0, "high-confidence match must not call homelab reranker");
+
+    // 3) Low-confidence abstract prompt -> instant Turn 1 + async semantic augmentation on Turn 2!
+    const low1 = await runWrapper(
+      ["claude", "prompt"],
+      { session_id: "sess-low", cwd: repoDir, prompt: "completely abstract synonym question with zero shared tokens" },
+      env
+    );
+    assert.equal(low1.code, 0);
+    assert.ok(low1.wallMs < 350);
+    const refinedArrived = await waitUntil(() => {
+      const sdir = join(cacheDir, "sessions");
+      return existsSync(sdir) && readdirSync(sdir).some((f) => f.endsWith(".refined.json"));
+    });
+    assert.equal(refinedArrived, true, "low-confidence prompt should trigger async semantic delta");
+    assert.equal(recallHits, 1);
+
+    const low2 = await runWrapper(
+      ["claude", "prompt"],
+      { session_id: "sess-low", cwd: repoDir, prompt: "follow-up" },
+      env
+    );
+    assert.equal(low2.code, 0);
+    assert.match(JSON.parse(low2.stdout).hookSpecificOutput.additionalContext, /KURE-v3 vector search/);
+
+    // 4) 10-way concurrent burst on warm index -> ALL 10 get prompt-specific memory in <350ms, ZERO server hits!
+    const hitsBeforeBurst = listHits + recallHits;
+    const burstOuts = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        runWrapper(
+          ["claude", "prompt"],
+          {
+            session_id: `burst-${i}`,
+            cwd: repoDir,
+            prompt: i % 2 === 0 ? "CompareSheet backdrop popover rule" : "local-qa-ship .env.localhost.target",
+          },
+          env
+        )
+      )
+    );
+    assert.ok(burstOuts.every((o) => o.code === 0));
+    assert.match(burstOuts[0].stdout, /CompareSheet backdrop/);
+    assert.match(burstOuts[1].stdout, /env-cmd -f/);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(listHits + recallHits, hitsBeforeBurst, "10-agent warm burst must incur 0 server calls");
+
+    // 5) Security audit: zero occurrences of secretToken anywhere on disk
+    const scanFiles = (root) => {
+      if (!existsSync(root)) return;
+      for (const entry of readdirSync(root)) {
+        const full = join(root, entry);
+        const st = statSync(full);
+        if (st.isDirectory()) scanFiles(full);
+        else assert.equal(readFileSync(full, "utf8").includes(secretToken), false, `leaked in ${full}`);
+      }
+    };
+    scanFiles(cacheDir);
+    if (existsSync(diagFile)) {
+      assert.equal(readFileSync(diagFile, "utf8").includes(secretToken), false, "leaked in diag");
+    }
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

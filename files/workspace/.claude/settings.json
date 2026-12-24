@@ -146,7 +146,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.hindsight/coding-agents/dist/claude-sessionstart-hook.js\"",
+            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude session-start",
             "timeout": 30
           }
         ]
@@ -175,7 +175,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.hindsight/coding-agents/dist/claude-hook.js\"",
+            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude prompt",
             "timeout": 30
           }
         ]
