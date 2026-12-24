@@ -936,6 +936,19 @@ function maybeSpawnBankIndexSync(canonicalHarness, cwd, bankId, p, force = false
   return true;
 }
 
+function maybeBuildBinaryIndex(jsonPath) {
+  const binTool = process.env.HINDSIGHT_RUST_BIN || join(homedir(), ".local", "bin", "hj-hindsight");
+  if (!existsSync(binTool)) return;
+  const binPath = jsonPath.replace(/\.index\.json$/, ".inv.bin");
+  if (binPath === jsonPath) return;
+  try {
+    spawnSync(binTool, ["--build-index", jsonPath, binPath], {
+      stdio: "ignore",
+      timeout: 5000,
+    });
+  } catch {}
+}
+
 async function runWorkerSync(jobFile) {
   const job = readJsonSafe(jobFile);
   try {
@@ -956,6 +969,7 @@ async function runWorkerSync(jobFile) {
     if (cfg.disabled || !bankId) return;
     const { index, ms } = await fetchBankIndexFromServer(cfg, bankId, 5000);
     writeFileAtomic(job.bankIndexFile, JSON.stringify(index));
+    maybeBuildBinaryIndex(job.bankIndexFile);
     diag(job.canonicalHarness, "bank_index_sync_ok", {
       bank: bankId,
       ms,
@@ -1140,6 +1154,7 @@ async function runWorkerStop(bankKey) {
         if (!cfg.disabled && bankId) {
           const { index, ms } = await fetchBankIndexFromServer(cfg, bankId, 4500);
           writeFileAtomic(bankIndexFile, JSON.stringify(index));
+          maybeBuildBinaryIndex(bankIndexFile);
           diag(lastJobMeta.canonicalHarness, "bank_index_post_retain_sync", {
             bank: bankId,
             ms,

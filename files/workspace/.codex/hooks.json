@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex session-start",
+            "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" codex session-start; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex session-start",
             "timeout": 30
           }
         ]
@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex prompt",
+            "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" codex prompt; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex prompt",
             "timeout": 30
           }
         ]
@@ -77,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex stop",
+            "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" codex stop; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" codex stop",
             "timeout": 60
           }
         ]

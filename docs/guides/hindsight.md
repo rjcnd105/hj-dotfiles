@@ -97,7 +97,15 @@ Claude Code를 대상으로 `hindsight-coding-agents install`을 다시 실행�
 
 클라이언트 버전을 올릴 때는 `homes/workspace/hindsight.nix`의 `version`과 `hash`를 함께 바꾼다. `autoUpdate`는 꺼 두었으므로 클라이언트가 스스로 갱신하지 않는다.
 
-클라이언트에는 patch가 하나 있다(`homes/workspace/hindsight-pi-custom-turn.patch`). 0.9.1의 pi extension은 `before_agent_start`에서 사용자 prompt만 읽는다. pi-intercom 메시지처럼 custom message로 시작한 턴은 prompt가 없어서 도구 안내와 recall 주입이 모두 빠지고 `diag.jsonl`에 `inject_empty`만 남았다. patch는 그런 턴에서 메시지 본문(`details.bodyText`, 없으면 `content`)을 질의로 쓴다. recall 질의는 앞에서 500토큰(한글 약 166자)만 쓰이므로 발신자 머리말이 붙은 `content`보다 본문을 먼저 본다. 버전을 올려 patch가 적용되지 않으면 빌드가 실패한다. upstream이 고쳤으면 patch를 지운다. pi는 extension을 시작할 때 읽으므로 switch 뒤에 pi 세션을 다시 시작해야 반영된다.
+클라이언트에는 패치가 두 개 있다(`homes/workspace/hindsight-pi-custom-turn.patch`, `homes/workspace/hindsight-async-efficiency.patch`).
+- `hindsight-pi-custom-turn.patch`: 0.9.1의 pi extension은 `before_agent_start`에서 사용자 prompt만 읽는다. pi-intercom 메시지처럼 custom message로 시작한 턴은 prompt가 없어서 도구 안내와 recall 주입이 모두 빠지고 `diag.jsonl`에 `inject_empty`만 남았다. patch는 그런 턴에서 메시지 본문(`details.bodyText`, 없으면 `content`)을 질의로 쓴다.
+- `hindsight-async-efficiency.patch`: `pageRefreshEveryTurns >= 10000`일 때 `SessionStart`·첫 턴의 빈 `listPages()` 왕복을 생략하고, `<hc>`·`[PO Digest]`·`Decision: inbox.*`·단순 확인(`계속`, `ok` 등) 프롬프트는 턴 카운터·재시도 횟수를 소모하지 않고 스킵하며, `pi.js`가 공용 로컬 인덱스(`~/.cache/hindsight-prefetch`)를 인프로세스로 재사용하게 한다. `homes/workspace/hindsight.nix`에는 `injectQueryMaxChars = 300`을 함께 고정했다.
+
+Claude Code·Codex·Antigravity 훅(`SessionStart`, `UserPromptSubmit`/`PreInvocation`, `Stop`)은 상주 메모리 0B의 무의존성 Rust 바이너리(`~/.local/bin/hj-hindsight`, `hj-agent-tools/crates/hj-hindsight`)를 우선 실행하고, 바이너리가 없는 환경에서는 Node 래퍼(`files/workspace/.local/scripts/hindsight-hook-wrapper.mjs`)로 자동 폴백한다.
+- **로컬 SQL 뱅크 인덱스 + `.inv.bin` 역색인**: `SessionStart` 시 뱅크당 1회 싱글플라이트 `GET /memories/list`(순수 PostgreSQL 조회, 리랭커 CPU 0ms·GPU 0%)로 `world`+`experience` 기억을 `~/.cache/hindsight-prefetch/banks/`에 동기화하고 사전 토큰화 바이너리 역색인(`.inv.bin`)을 생성한다(권한 `0700`/`0600`, `apiToken` 미기록). Turn 1에서는 한국어 조사 분리·코드 식별자·바이그램 BM25로 프롬프트별 기억을 ~5~11ms에 즉시 주입하고, 로컬 신뢰도가 낮을 때만 백그라운드에서 뱅크당 1건의 시맨틱 `/memories/recall`을 돌려 다음 턴/스텝에 델타만 추가 주입한다.
+- **비동기 `Stop` retain**: 훅 본문은 세션 키별 큐(`retain-queue/<bank>/<session>.json`)에 원자적으로 병합 적재하고 ~5~10ms 만에 종료한다. 뱅크당 단일 락을 잡은 detached 워커가 공식 `*-stop-hook.js`를 순차 실행해 100에이전트 동시 종료에도 홈랩 retain 동시성을 뱅크당 1로 제한한다.
+
+버전을 올려 patch가 적용되지 않으면 빌드가 실패한다. upstream이 고쳤으면 patch를 지운다. pi는 extension을 시작할 때 읽으므로 switch 뒤에 pi 세션을 다시 시작해야 반영된다.
 
 `toolGuideExtra`에는 reflect 비용도 적었다. `hindsight_reflect`는 한 번에 입력 약 40,000토큰짜리 유료 LLM 호출이고, budget을 `low`로 낮춰도 줄지 않는다(little-bird-village bank, 같은 질문에서 `low` 39,237 / `high` 33,082 토큰, 2026-11-13). 그래서 `reflectBudget`은 건드리지 않고 호출 횟수를 줄이는 쪽으로 안내한다. `pi`와 `antigravity-cli`(Neon)의 판단 기준 본문은 각 하네스 전용 지침(`files/workspace/.config/pi/APPEND_SYSTEM.md`, `files/workspace/.gemini/AGENTS.md`)에 한 번씩만 둔다: 답이 이번 판단·답변을 바꾸고 주변 파일·주입 기억에 없어 긴 이력 조사나 재작업이 예상될 때만 1회 호출하며, 워커 브리프·단순 수정에서는 생략한다. `pi`는 첫 턴 `<hindsight_pages>`와 `hindsight_search_pages` 설명의 중복 팽창을 막기 위해 `harnesses.pi.toolGuideExtra`를 한 줄 포인터로 축소했고, `antigravity-cli`는 첫 턴 preamble이 없고 `search_pages` 스키마도 읽지 않으므로 별도 `harnesses` override를 두지 않는다(Claude Code·Codex는 기본 `toolGuideExtra` 유지).
 

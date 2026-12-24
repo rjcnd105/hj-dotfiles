@@ -146,7 +146,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude session-start",
+            "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" claude session-start; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude session-start",
             "timeout": 30
           }
         ]
@@ -175,7 +175,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude prompt",
+            "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" claude prompt; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude prompt",
             "timeout": 30
           }
         ]
@@ -197,7 +197,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude stop",
+            "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" claude stop; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" claude stop",
             "timeout": 60
           }
         ]

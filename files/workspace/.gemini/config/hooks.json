@@ -3,14 +3,14 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" antigravity prompt",
+        "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" antigravity prompt; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" antigravity prompt",
         "timeout": 30
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" antigravity stop",
+        "command": "[ -x \"$HOME/.local/bin/hj-hindsight\" ] && exec \"$HOME/.local/bin/hj-hindsight\" antigravity stop; exec node \"$HOME/.local/scripts/hindsight-hook-wrapper.mjs\" antigravity stop",
         "timeout": 30
       }
     ]

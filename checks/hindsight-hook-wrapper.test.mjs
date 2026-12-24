@@ -417,22 +417,33 @@ test("Step 2 E2E: async Stop returns immediately, coalesces rapid turns per sess
   };
 
   try {
-    // 5 distinct sessions + 4 rapid turns on same session "s-coal" = 9 Stop hook calls
-    const payloads = [
-      ...Array.from({ length: 5 }, (_, i) => ({
-        session_id: `s-${i}`,
-        cwd: repoDir,
-        transcript_path: transcript,
-        turn: 1,
-      })),
-      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 1 },
-      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 2 },
-      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 3 },
-      { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn: 4 },
-    ];
+    // 5 distinct sessions concurrently + 4 rapid sequential turns on same session "s-coal" = 9 Stop hook calls
+    const distinctPayloads = Array.from({ length: 5 }, (_, i) => ({
+      session_id: `s-${i}`,
+      cwd: repoDir,
+      transcript_path: transcript,
+      turn: 1,
+    }));
 
     const t0 = performance.now();
-    const outs = await Promise.all(payloads.map((p) => runWrapper(["claude", "stop"], p, env)));
+    const coalSeq = (async () => {
+      const res = [];
+      for (const turn of [1, 2, 3, 4]) {
+        res.push(
+          await runWrapper(
+            ["claude", "stop"],
+            { session_id: "s-coal", cwd: repoDir, transcript_path: transcript, turn },
+            env
+          )
+        );
+      }
+      return res;
+    })();
+    const [distinctOuts, coalOuts] = await Promise.all([
+      Promise.all(distinctPayloads.map((p) => runWrapper(["claude", "stop"], p, env))),
+      coalSeq,
+    ]);
+    const outs = [...distinctOuts, ...coalOuts];
     const clientBurstWall = performance.now() - t0;
 
     assert.ok(outs.every((o) => o.code === 0));
@@ -547,7 +558,11 @@ test("Step 3 E2E: skipped machine prompt preserves Turn-1 state for next real pr
     assert.match(ssJson.systemMessage, /step3-bank/);
     assert.match(ssJson.hookSpecificOutput.additionalContext, /<hindsight_pages>/);
     assert.equal(
-      await waitUntil(() => existsSync(join(cacheDir, "banks")) && readdirSync(join(cacheDir, "banks")).length === 1),
+      await waitUntil(
+        () =>
+          existsSync(join(cacheDir, "banks")) &&
+          readdirSync(join(cacheDir, "banks")).some((f) => f.endsWith(".index.json"))
+      ),
       true
     );
 
