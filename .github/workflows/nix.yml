@@ -29,7 +29,9 @@ jobs:
         run: nix flake check --all-systems --no-build --show-trace
 
       - name: Evaluate darwin configuration
-        run: nix eval .#darwinConfigurations.workspace_hj.system.drvPath --show-trace
+        run: |
+          nix eval .#darwinConfigurations.workspace_hj.system.drvPath --show-trace
+          nix eval .#darwinConfigurations.workspace_gentlemonster.system.drvPath --show-trace
 
       - name: Build and run x86_64-linux checks
         run: nix flake check --show-trace

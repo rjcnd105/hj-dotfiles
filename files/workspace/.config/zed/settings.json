@@ -8,7 +8,7 @@
   },
   "terminal": {
     "shell": {
-      "program": "/etc/profiles/per-user/hj/bin/fish"
+      "program": "/etc/profiles/primary/bin/fish"
     }
   },
   "code_lens": "on",
@@ -215,7 +215,7 @@
   "lsp": {
     "nixd": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-nix-nixd"
+        "path": "/etc/profiles/primary/bin/lspmux-nix-nixd"
       },
       "settings": {
         "formatting": {
@@ -224,14 +224,14 @@
           ]
         },
         "nixpkgs": {
-          "expr": "import (builtins.getFlake \"/Users/hj/dot/nix-dots\").inputs.nixpkgs { }"
+          "expr": "import (builtins.getFlake (builtins.getEnv \"HOME\" + \"/dot/nix-dots\")).inputs.nixpkgs { }"
         },
         "options": {
           "darwin": {
-            "expr": "(builtins.getFlake \"/Users/hj/dot/nix-dots\").darwinConfigurations.workspace_hj.options"
+            "expr": "(builtins.getFlake (builtins.getEnv \"HOME\" + \"/dot/nix-dots\")).darwinConfigurations.${\"workspace_\" + builtins.getEnv \"USER\"}.options"
           },
           "home-manager": {
-            "expr": "(builtins.getFlake \"/Users/hj/dot/nix-dots\").darwinConfigurations.workspace_hj.options.home-manager.users.type.getSubOptions []"
+            "expr": "(builtins.getFlake (builtins.getEnv \"HOME\" + \"/dot/nix-dots\")).darwinConfigurations.${\"workspace_\" + builtins.getEnv \"USER\"}.options.home-manager.users.type.getSubOptions []"
           }
         },
         "diagnostic": {
@@ -243,7 +243,7 @@
     },
     "elixir-ls": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-elixir-ls"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-elixir-ls"
       },
       "settings": {
         "dialyzerEnabled": true,
@@ -257,7 +257,7 @@
     },
     "expert": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-expert"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-expert"
       },
       "settings": {
         "workspaceSymbols": {
@@ -267,52 +267,52 @@
     },
     "rust-analyzer": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-rust-analyzer"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-rust-analyzer"
       }
     },
     "vtsls": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-vtsls"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-vtsls"
       }
     },
     "vscode-html-language-server": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-html-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-html-language-server"
       }
     },
     "css-language-server": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-css-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-css-language-server"
       }
     },
     "json-language-server": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-json-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-json-language-server"
       }
     },
     "markdown-language-server": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-markdown-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-markdown-language-server"
       }
     },
     "yaml-language-server": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-yaml-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-yaml-language-server"
       }
     },
     "taplo": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-taplo"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-taplo"
       }
     },
     "biome": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-biome"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-biome"
       }
     },
     "emmet-language-server": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-emmet-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-emmet-language-server"
       },
       "settings": {
         "emmet": {
@@ -328,7 +328,7 @@
     },
     "eslint": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-eslint-language-server"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-eslint-language-server"
       },
       "settings": {
         "codeActionOnSave": {
@@ -340,7 +340,7 @@
     },
     "gopls": {
       "binary": {
-        "path": "/etc/profiles/per-user/hj/bin/lspmux-mise-gopls"
+        "path": "/etc/profiles/primary/bin/lspmux-mise-gopls"
       },
       "initialization_options": {
         "usePlaceholders": true,

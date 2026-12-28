@@ -79,7 +79,7 @@ skillshare 밖에 남는 항목:
 - Pi skill: skillshare target 없이 Pi가 `~/.agents/skills`를 직접 탐색하고, 제외
   목록은 `.config/pi/settings.json`의 `skills`가 가진다. Pi MCP는 `pi` target으로
   배포한다.
-- `.gemini/config/skills.json`: Antigravity가 `~/.agents/skills`를 읽도록 등록한다.
+- `~/.gemini/config/skills.json`(`homes/workspace/default.nix`가 생성): Antigravity가 `~/.agents/skills`를 읽도록 등록한다.
   skillshare의 `antigravity` project 경로는 codex와 같은 `.agents/skills`라서
   target을 추가해도 Antigravity 전역 탐색 위치(`~/.gemini/config/`)에는 배포되지
   않는다. `path`는 절대 경로로 쓴다. `~/`는 `must be an absolute path`로 거부된다.

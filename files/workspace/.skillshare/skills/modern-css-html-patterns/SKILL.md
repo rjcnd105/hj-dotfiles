@@ -9,7 +9,7 @@ Use this skill when the user asks for current CSS-first platform techniques, mod
 
 ## Preamble
 
-**Skill path**: `/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patterns`
+**Skill path**: `$HOME/.agents/skills/modern-css-html-patterns`
 
 All helper/script paths are relative to this skill path unless an absolute path is shown.
 
@@ -102,7 +102,7 @@ The scaffold helper is not the user-facing workflow. It is an internal convenien
 Run:
 
 ```sh
-go run -C "/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patterns" scripts/validate_index.go
+go run -C "$HOME/.agents/skills/modern-css-html-patterns" scripts/validate_index.go
 ```
 
 Report validation failures with file/path context and the smallest fix needed.
@@ -112,7 +112,7 @@ Report validation failures with file/path context and the smallest fix needed.
 Open the examples folder in Finder:
 
 ```sh
-sh "/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patterns/scripts/open_examples.sh"
+sh "$HOME/.agents/skills/modern-css-html-patterns/scripts/open_examples.sh"
 ```
 
 ## Workflow: open-one-example
@@ -120,7 +120,7 @@ sh "/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patter
 Open one example folder in Finder:
 
 ```sh
-sh "/Users/hj/dot/nix-dots/files/workspace/.agents/skills/modern-css-html-patterns/scripts/open_examples.sh" "examples/<pattern-id>"
+sh "$HOME/.agents/skills/modern-css-html-patterns/scripts/open_examples.sh" "examples/<pattern-id>"
 ```
 
 ## Reference Files

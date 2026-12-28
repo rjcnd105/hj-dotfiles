@@ -21,6 +21,10 @@
   # DNS 설정 적용이 실패한다. 파일 소유를 tailscaled에게 넘긴다.
   environment.etc."resolver/ts.net".enable = false;
 
+  # Zed·Helix·Cursor처럼 환경 변수를 확장하지 않는 설정이 계정명 없이 프로필을 가리키는 고정 경로.
+  environment.etc."profiles/primary".source =
+    config.environment.etc."profiles/per-user/${myOptions.userName}".source;
+
   environment.systemPath = lib.mkMerge [
     [ "/opt/homebrew/bin" ]
     # 대화형이 아닌 로그인 셸에는 mise activate가 없어 pkg로 설치된 /usr/local/bin의 예전 Node가 먼저 잡힌다.

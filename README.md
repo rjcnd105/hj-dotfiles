@@ -1,6 +1,6 @@
 # hj-dotfiles
 
-Personal nix-darwin (`workspace_hj`) and NixOS homelab (`homelab_hj`) flake configuration.
+Personal nix-darwin (`workspace_<user>`) and NixOS homelab (`homelab_hj`) flake configuration.
 
 ## Configuration Structure
 
@@ -23,7 +23,7 @@ curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix 
 3. First-time bootstrap (`just` and `darwin-rebuild` are installed by the flake):
 
 ```bash
-nix build .#darwinConfigurations.workspace_hj.system --fallback --experimental-features "nix-command flakes"
+nix build ".#darwinConfigurations.workspace_$USER.system" --fallback --experimental-features "nix-command flakes"
 sudo -H env NIX_REMOTE=daemon /nix/var/nix/profiles/default/bin/nix-env -p /nix/var/nix/profiles/system --set "$(readlink -f ./result)"
 sudo ./result/sw/bin/darwin-rebuild activate
 ```
@@ -37,7 +37,7 @@ just darwin-switch
 
 ## Supported Hosts
 
-- `workspace_hj` (`aarch64-darwin`, macOS via `nix-darwin` + Home Manager)
+- `workspace_hj`, `workspace_gentlemonster` (`aarch64-darwin`, macOS via `nix-darwin` + Home Manager)
 - `homelab_hj` (`x86_64-linux`, NixOS + `comin` GitOps + Podman/Quadlet)
 
 ## Key Tools

@@ -241,7 +241,7 @@
     "worktrunk": {
       "source": {
         "source": "directory",
-        "path": "/Users/hj/.local/share/worktrunk/marketplace"
+        "path": "~/.local/share/worktrunk/marketplace"
       }
     },
     "egm": {
@@ -315,7 +315,7 @@
       "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
       "### User-specific",
       "**Primary use of Claude Code**: software development",
-      "**Trusted repos**: local checkouts of github.com/rjcnd105 repos, including /Users/hj/dot/nix-dots (hj-dotfiles, plus its jj workspaces), /Users/hj/work/gm/front-vibe-helper and /Users/hj/study_ex/my-backend (my-app)",
+      "**Trusted repos**: local checkouts of github.com/rjcnd105 repos, including ~/dot/nix-dots (hj-dotfiles, plus its jj workspaces), ~/work/gm/front-vibe-helper and ~/study_ex/my-backend (my-app)",
       "**Org-specific CLIs**: `cf` (Cloudflare CLI, logged in as the user), `cloudflared`, `gh`, `jj`, `homelab-appctl`",
       "**routine under <user>/ prefix**: none identified"
     ]

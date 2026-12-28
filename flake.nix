@@ -64,6 +64,13 @@
           email = "rjcnd123@gmail.com";
           projectPath = "/Users/hj/dot/nix-dots";
         };
+        workspace_gentlemonster = {
+          hostName = "workspace";
+          userName = "gentlemonster";
+          system = "aarch64-darwin";
+          email = "rjcnd123@gmail.com";
+          projectPath = "/Users/gentlemonster/dot/nix-dots";
+        };
         homelab_hj = {
           hostName = "homelab";
           userName = "hj";

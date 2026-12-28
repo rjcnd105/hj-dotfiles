@@ -383,8 +383,8 @@ enabled = true
 
 
 [mcp_servers.hindsight]
-command = "/Users/hj/.local/scripts/hindsight-mcp-launcher"
-args = []
+command = "/bin/sh"
+args = ['-c', 'exec "$HOME/.local/scripts/hindsight-mcp-launcher"']
 env = { HINDSIGHT_MCP_HARNESS = "codex" }
 
 
@@ -427,17 +427,17 @@ url = "http://127.0.0.1:3333/mcp"
 
 
 [mcp_servers.iphone]
-command = '/Users/hj/.local/bin/mcp-lazy'
-args = ['--idle-secs', '180', '--cache-file', '/Users/hj/.config/iphone-control/env', '--', '/opt/homebrew/opt/iphone-control/bin/iphone-control', 'mcp', '--local']
+args = ['-c', 'exec "$HOME/.local/bin/mcp-lazy" --idle-secs 180 --cache-file "$HOME/.config/iphone-control/env" -- /opt/homebrew/opt/iphone-control/bin/iphone-control mcp --local']
+command = '/bin/sh'
 
 [mcp_servers.agent-desktop]
-command = '/Users/hj/.local/bin/mcp-lazy'
-args = ['--idle-secs', '180', '--', '/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop', 'mcp']
+command = '/bin/sh'
+args = ['-c', 'exec "$HOME/.local/bin/mcp-lazy" --idle-secs 180 -- "$HOME/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop" mcp']
 
 [mcp_servers.hj-team]
-command = '/Users/hj/.local/bin/hj-team'
-args = ['mcp']
+args = ['-c', 'exec "$HOME/.local/bin/hj-team" mcp']
+command = '/bin/sh'
 
 [mcp_servers.agent-device]
-command = '/Users/hj/.local/bin/mcp-lazy'
-args = ['--idle-secs', '180', '--cache-file', '/Users/hj/.local/share/mise/installs/npm-agent-device/latest/package.json', '--', '/Users/hj/.local/bin/agent-device', 'mcp']
+args = ['-c', 'exec "$HOME/.local/bin/mcp-lazy" --idle-secs 180 --cache-file "$HOME/.local/share/mise/installs/npm-agent-device/latest/package.json" -- "$HOME/.local/bin/agent-device" mcp']
+command = '/bin/sh'

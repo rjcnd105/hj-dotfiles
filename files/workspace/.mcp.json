@@ -7,8 +7,8 @@
         "NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS": "1000",
         "NODE_REPL_NODE_MODULE_DIRS": "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules",
         "NODE_REPL_NODE_PATH": "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node",
-        "NODE_REPL_TRUSTED_CODE_PATHS": "/Users/hj/.codex",
-        "CODEX_HOME": "/Users/hj/.codex",
+        "NODE_REPL_TRUSTED_CODE_PATHS": "${HOME}/.codex",
+        "CODEX_HOME": "${HOME}/.codex",
         "NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S": "6d25aa7656feac858f3a3bdaea5bcbab0dbfd426c9de8e6931ce90c399ee8e4f,c8b7e809d7cf9e20a57123b2530d476ccec9a01a6230a7b2b924fea7d94d7f4a",
         "BROWSER_USE_AVAILABLE_BACKENDS": "chrome,iab",
         "NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER": "Control the in-app browser in conjunction with the Browser Plugin.",
@@ -16,55 +16,42 @@
         "NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE": "Control desktop apps on macOS through Computer Use.",
         "BROWSER_USE_CODEX_APP_BUILD_FLAVOR": "prod",
         "BROWSER_USE_CODEX_APP_VERSION": "26.707.31428",
-        "SKY_CUA_SERVICE_PATH": "/Users/hj/.codex/computer-use/Codex Computer Use.app",
-        "CODEX_CLI_PATH": "/Users/hj/.cache/.bun/bin/codex"
+        "SKY_CUA_SERVICE_PATH": "${HOME}/.codex/computer-use/Codex Computer Use.app",
+        "CODEX_CLI_PATH": "${HOME}/.cache/.bun/bin/codex"
       },
       "args": [],
       "startup_timeout_sec": 120
     },
     "iphone": {
       "args": [
-        "--idle-secs",
-        "180",
-        "--cache-file",
-        "/Users/hj/.config/iphone-control/env",
-        "--",
-        "/opt/homebrew/opt/iphone-control/bin/iphone-control",
-        "mcp",
-        "--local"
+        "-c",
+        "exec \"$HOME/.local/bin/mcp-lazy\" --idle-secs 180 --cache-file \"$HOME/.config/iphone-control/env\" -- /opt/homebrew/opt/iphone-control/bin/iphone-control mcp --local"
       ],
-      "command": "/Users/hj/.local/bin/mcp-lazy",
+      "command": "/bin/sh",
       "type": "stdio"
     },
     "agent-desktop": {
       "args": [
-        "--idle-secs",
-        "180",
-        "--",
-        "/Users/hj/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop",
-        "mcp"
+        "-c",
+        "exec \"$HOME/.local/bin/mcp-lazy\" --idle-secs 180 -- \"$HOME/.local/share/mise/installs/github-vercel-labs-agent-desktop/latest/agent-desktop\" mcp"
       ],
-      "command": "/Users/hj/.local/bin/mcp-lazy",
+      "command": "/bin/sh",
       "type": "stdio"
     },
     "hj-team": {
       "args": [
-        "mcp"
+        "-c",
+        "exec \"$HOME/.local/bin/hj-team\" mcp"
       ],
-      "command": "/Users/hj/.local/bin/hj-team",
+      "command": "/bin/sh",
       "type": "stdio"
     },
     "agent-device": {
       "args": [
-        "--idle-secs",
-        "180",
-        "--cache-file",
-        "/Users/hj/.local/share/mise/installs/npm-agent-device/latest/package.json",
-        "--",
-        "/Users/hj/.local/bin/agent-device",
-        "mcp"
+        "-c",
+        "exec \"$HOME/.local/bin/mcp-lazy\" --idle-secs 180 --cache-file \"$HOME/.local/share/mise/installs/npm-agent-device/latest/package.json\" -- \"$HOME/.local/bin/agent-device\" mcp"
       ],
-      "command": "/Users/hj/.local/bin/mcp-lazy",
+      "command": "/bin/sh",
       "type": "stdio"
     }
   }

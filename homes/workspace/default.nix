@@ -27,6 +27,22 @@
     pkgs.docker-compose
   ];
 
+  # Antigravity는 skill 경로로 절대 경로만 받는다(`~/`, 환경 변수 불가). 계정명을 고정하지 않도록 Nix가 만든다.
+  home.file.".gemini/config/skills.json" = {
+    force = true;
+    text = builtins.toJSON {
+      entries = [
+        {
+          path = "${config.home.homeDirectory}/.agents/skills";
+          exclude = [
+            "ego-browser"
+            "hindsight-coding-agent"
+          ];
+        }
+      ];
+    };
+  };
+
   # Homelab 관리용 SSH 호스트/LAN IP는 공개 설정에 두지 않고 sops 템플릿으로
   # ~/.ssh/config.d/homelab.conf에 렌더링한다(ssh-config.nix가 Include).
   sops.secrets = {

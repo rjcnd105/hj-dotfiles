@@ -1,2 +1,2 @@
 history_mb = 10
-shell = ["/etc/profiles/per-user/hj/bin/fish", "--login"]
+shell = ["/etc/profiles/primary/bin/fish", "--login"]
